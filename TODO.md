@@ -39,22 +39,6 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
-- [ ] [P2] atuin: record the shell commands agents run (claude, hermes, omp,
-  opencode) @claude
-  - atuin 18.25 ships per-agent hooks/plugins; `atuin setup --only
-    --agent-history --agents …` writes them into each agent's own config
-    (`~/.claude/settings.json`, `~/.hermes/plugins/atuin/` + `hermes plugins
-    enable`, `~/.omp/agent/extensions/atuin.ts`,
-    `~/.config/opencode/plugins/atuin.ts`). None of those are tracked here, so
-    the repo carries only a `just atuin-agents` recipe that (re)runs it, not
-    the generated files (they embed the atuin path and change with atuin).
-    pi deliberately left out.
-  - **Observable check (`node`, `sl0p` on h0):** `just atuin-agents` runs
-    clean twice; a probe command run through each of the four agents shows up
-    in `atuin search --author '$all-agent' -- ''` tagged with that agent;
-    `git diff config/atuin` stays empty (setup must not touch the tracked
-    config, notably `enter_accept = false`).
-
 ## Backlog
 
 - [ ] [P3] atuin: spike on MCP and thread capture for the agents
@@ -233,6 +217,20 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] atuin: record the shell commands agents run (claude, hermes, omp,
+  opencode) (`86f4f2a`)
+  - `just atuin-agents` runs `atuin setup --only --no-import --agent-history`
+    for whichever of the four are installed; the hooks/plugins land in each
+    agent's own untracked config (`~/.claude/settings.json`,
+    `~/.hermes/plugins/atuin/` + `hermes plugins enable`,
+    `~/.omp/agent/extensions/atuin.ts`, `~/.config/opencode/plugins/atuin.ts`).
+    pi deliberately left out.
+  - Observed on `node` (h0, `sl0p`) 2026-11-28: recipe ran clean twice (no
+    duplicate hooks); `echo atuin-probe-<agent>` run through each agent shows
+    in `atuin search --author '$all-agent'` as `claude-code`, `hermes`, `omp`,
+    `opencode`, exit 0; `git diff config/atuin` empty.
+  - Not observed: the running `hermes-agent` gateway (needs a restart to load
+    the plugin; only the CLI was probed), and the `desktop` profile.
 - [x] [P2] gh: `gh` reads the seat's GitHub token per call, never exported (`6608572`)
   - From the sovera1gn-n0des handover (2026-11-12): `sl0p` on `h0` has
     `~/.config/s0n/secrets/github.token` (classic `repo` token on `a1auto1gg`,
