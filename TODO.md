@@ -39,7 +39,39 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P2] atuin: record the shell commands agents run (claude, hermes, omp,
+  opencode) @claude
+  - atuin 18.25 ships per-agent hooks/plugins; `atuin setup --only
+    --agent-history --agents …` writes them into each agent's own config
+    (`~/.claude/settings.json`, `~/.hermes/plugins/atuin/` + `hermes plugins
+    enable`, `~/.omp/agent/extensions/atuin.ts`,
+    `~/.config/opencode/plugins/atuin.ts`). None of those are tracked here, so
+    the repo carries only a `just atuin-agents` recipe that (re)runs it, not
+    the generated files (they embed the atuin path and change with atuin).
+    pi deliberately left out.
+  - **Observable check (`node`, `sl0p` on h0):** `just atuin-agents` runs
+    clean twice; a probe command run through each of the four agents shows up
+    in `atuin search --author '$all-agent' -- ''` tagged with that agent;
+    `git diff config/atuin` stays empty (setup must not touch the tracked
+    config, notably `enter_accept = false`).
+
 ## Backlog
+
+- [ ] [P3] atuin: spike on MCP and thread capture for the agents
+  - **MCP** (`atuin mcp`, read-only history/output/thread search): setup
+    writes `~/.claude.json`, `~/.omp/agent/mcp.json`, but for opencode it
+    *creates* `opencode.json` beside the tracked `opencode.jsonc`, so that one
+    belongs hand-added to `config/opencode/opencode.jsonc`. pi has no MCP
+    (`pi mcp add` fails). Hermes writes `config.yaml` (hermes-owned).
+  - **Threads** (`[threads] enabled`, daemon): full transcripts incl. tool
+    I/O into the record store, `atuin resume [--in <agent>]`. Needs `[daemon]`
+    / `[threads]` in `config/atuin/config.toml` and a daemon user unit.
+    **Needs a human decision before it is picked:** transcript capture vs.
+    privacy (redaction is pattern-based), and sync stays off or self-hosted.
+  - Output capture (`--output-capture`, pty-proxy) feeds `atuin_output`; check
+    it against tirith before enabling.
+  - **Observable check:** a written recommendation per agent, from trying it
+    on `node`; for threads, `atuin threads list` showing a captured session.
 
 - [ ] [P3] hypr: Super+C/V in herdr-app send Ctrl+C/V (interrupt, image paste)
   - Omarchy's `default/hypr/bindings/clipboard.lua` sends Ctrl+Shift+C/V only
