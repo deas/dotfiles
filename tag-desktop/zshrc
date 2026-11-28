@@ -133,6 +133,9 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 
-eval "$(atuin init zsh)"
-
-. "$HOME/.atuin/bin/env"
+# atuin only where installed; the env file exists only for the curl installer
+# (~/.atuin/bin) and must come first so its binary is on PATH for the probe.
+[ -r "$HOME/.atuin/bin/env" ] && . "$HOME/.atuin/bin/env"
+if command -v atuin >/dev/null 2>&1; then
+  eval "$(atuin init zsh)"
+fi
