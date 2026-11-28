@@ -21,6 +21,21 @@ rcm-sync:
 rcm-clean:
   find "$HOME" -maxdepth 3 -xtype l -ok rm {} \;
 
+# Record the shell commands coding agents run in atuin, tagged by agent
+# (`atuin search --author '$all-agent'`). atuin writes the hooks into each
+# agent's own config, none of it tracked here; safe to re-run (also after an
+# atuin or agent upgrade). Only agents installed here are passed. Deliberately
+# `--only`: a bare `atuin setup` also rewrites the tracked atuin config.
+atuin-agents:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  agents=()
+  for pair in claude:claude-code hermes:hermes omp:omp opencode:opencode; do
+    command -v "${pair%%:*}" >/dev/null && agents+=("${pair#*:}")
+  done
+  [ ${#agents[@]} -gt 0 ] || { echo "no supported agent installed"; exit 0; }
+  atuin setup --only --no-import --agent-history --agents "$(IFS=,; echo "${agents[*]}")"
+
 # Create a repomix output file
 [no-cd]
 repomix:
