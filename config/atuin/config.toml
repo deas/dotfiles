@@ -73,3 +73,10 @@
 #   "^secret-cmd",
 #   "^innocuous-cmd .*--secret=.+"
 # ]
+
+## Enter puts the picked command on the prompt instead of running it, so the
+## real Enter key runs it. Required next to tirith's bash enter mode: atuin's
+## enter_accept binds a raw readline accept-line at runtime, and tirith 0.4.2
+## does not guard bindings made after its init (verified on h0).
+## atuin's generated default is true.
+enter_accept = false

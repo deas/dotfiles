@@ -109,6 +109,28 @@ if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook bash)"
 fi
 
+# --- atuin -------------------------------------------------------------------
+# SQLite-backed history with a full-screen CTRL-R / Up search. Probed like the
+# rest: a machine without it keeps bash history and fzf's CTRL-R. Settings live
+# in ~/.config/atuin/config.toml (untagged, so it reaches every profile).
+#
+# After fzf on purpose: both bind CTRL-R and the later bind wins, so atuin takes
+# it while fzf keeps CTRL-T / ALT-C. Last of the hooks on purpose too: the init
+# embeds bash-preexec, which wants to wrap the finished PROMPT_COMMAND (starship,
+# mise, direnv) and keeps starship's DEBUG trap.
+if command -v atuin >/dev/null 2>&1; then
+  eval "$(atuin init bash)"
+fi
+
+# --- tirith ------------------------------------------------------------------
+# Not configured here: 90-tirith.sh is node baseline (Ansible, ADR-0042). In its
+# default preexec mode tirith goes blind next to atuin's bash-preexec (a
+# curl|bash line passes unflagged), so the plan in sovera1gn-n0des is for that
+# fragment to pick enter mode when atuin is loaded. Our half is
+# `enter_accept = false` in config/atuin/config.toml — enter mode does not see
+# an accept-line bound after its init, and atuin's enter_accept binds one at
+# runtime. Upstream report: docs/upstream/tirith-bash-preexec.md
+
 # --- browser-harness ---------------------------------------------------------
 # The browser is NOT on this node — it is the real, logged-in Chrome on whichever
 # workstation is in use, published here by `browser-cdp-push` (tag-desktop) over
