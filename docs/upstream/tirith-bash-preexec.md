@@ -1,9 +1,8 @@
 # Upstream report draft: tirith bash hook vs. bash-preexec (atuin)
 
 Target: <https://github.com/sheeki03/tirith/issues>. **Status: draft, not filed.**
-Before filing, search the tracker again for duplicates. Then re-run both repros on
-the latest release: v0.5.0 is out and untested here, and its release notes do not
-mention either problem.
+Before filing, search the tracker again for duplicates. All three issues and both
+side observations were re-run on v0.5.0 and still reproduce there.
 
 These are three separate issues and should be filed separately. Issue 1 is the real
 bug. Issue 2 is a gap in enter mode's guarantee that gets more important once
@@ -34,9 +33,9 @@ hook also has explicit handling for bash-preexec's DEBUG trap: see the comment a
 
 ### Environment
 
-- tirith 0.4.2 (packaged; hooks from `/usr/share/tirith/shell`)
+- tirith 0.5.0 (packaged; hooks from `/usr/share/tirith/shell`); first seen on 0.4.2
 - GNU bash 5.3.20(1)-release, Arch Linux, x86_64
-- atuin 18.24.8. Its `atuin init bash` embeds bash-preexec 0.6.0.
+- atuin 18.25.1 (first seen on 18.24.8). Its `atuin init bash` embeds bash-preexec 0.6.0.
 
 ### Reproduction
 
@@ -166,7 +165,7 @@ In bash enter mode, commands typed at the prompt never reach bash-preexec's
 `preexec` hooks, so anything built on them (e.g. atuin's history) records nothing.
 Bash's own history still fills, because the hook calls `history -s`.
 
-### Cause (from `shell/lib/bash-hook.bash`, 0.4.2)
+### Cause (from `shell/lib/bash-hook.bash`, 0.4.2 and 0.5.0)
 
 On Enter, `_tirith_enter` checks `READLINE_LINE`. If the line is allowed,
 `_tirith_queue_enter_delivery` stores it in `_TIRITH_PENDING_EVAL`, adds it to
