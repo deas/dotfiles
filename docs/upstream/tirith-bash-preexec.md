@@ -5,9 +5,10 @@ Before filing, search the tracker again for duplicates. Then re-run both repros 
 the latest release: v0.5.0 is out and untested here, and its release notes do not
 mention either problem.
 
-These are two separate issues and should be filed separately. Issue 1 is the real
+These are three separate issues and should be filed separately. Issue 1 is the real
 bug. Issue 2 is a gap in enter mode's guarantee that gets more important once
-Issue 1 pushes people towards enter mode.
+Issue 1 pushes people towards enter mode. Issue 3 is why enter mode is not a
+workaround for Issue 1 either: next to bash-preexec, neither mode works.
 
 Contains no host, user or project names. Keep it that way when editing.
 
@@ -78,10 +79,11 @@ function rewrites it. tirith's preexec bracketing wraps PROMPT_COMMAND
   (`__bp_delay_install=1`, then call `__bp_install` yourself), so that nothing
   changes PROMPT_COMMAND after tirith wraps it: same degrade. bash-preexec re-checks
   on every prompt, not only at install.
-- **`TIRITH_BASH_MODE=enter`:** works. The probe is BLOCKED, atuin still records
-  history, and `tirith doctor` in that shell reports `bash mode: enter`,
-  `effective protection: blocks`. This also holds with `SSH_CONNECTION`/`SSH_TTY`
-  set. It is what we use now, but see Issue 2.
+- **`TIRITH_BASH_MODE=enter`:** the probe is BLOCKED, and `tirith doctor` in that
+  shell reports `bash mode: enter`, `effective protection: blocks`, also with
+  `SSH_CONNECTION`/`SSH_TTY` set. But atuin stops recording typed commands; see
+  Issue 3. (An earlier version of this draft said atuin still records. That was
+  wrong.) See also Issue 2.
 
 ### Suggested direction
 
@@ -153,6 +155,49 @@ re-scan the keymaps on every prompt (`bind -p`/`bind -s`, as it already does for
 `\C-m`/`\C-j`) for any key bound to a raw `accept-line`, and wrap it or warn about
 it. If that isn't possible, document the limit and have `doctor` report such
 bindings.
+
+---
+
+## Issue 3: enter mode hides typed commands from bash-preexec (atuin records nothing)
+
+### Summary
+
+In bash enter mode, commands typed at the prompt never reach bash-preexec's
+`preexec` hooks, so anything built on them (e.g. atuin's history) records nothing.
+Bash's own history still fills, because the hook calls `history -s`.
+
+### Cause (from `shell/lib/bash-hook.bash`, 0.4.2)
+
+On Enter, `_tirith_enter` checks `READLINE_LINE`. If the line is allowed,
+`_tirith_queue_enter_delivery` stores it in `_TIRITH_PENDING_EVAL`, adds it to
+history with `history -s`, and readline accepts an **empty** line. The prompt
+hook then runs the command with `builtin eval -- "$pending_eval"` from inside
+PROMPT_COMMAND. bash-preexec fires `preexec` only for the line readline accepts
+(empty here) and deliberately ignores anything that runs during PROMPT_COMMAND.
+So `preexec_functions` never sees the command.
+
+### Repro
+
+```sh
+# /tmp/rc-enter
+eval "$(atuin init bash)"
+TIRITH_BASH_MODE=enter
+eval "$(tirith init --shell bash)"
+```
+
+Start `bash --rcfile /tmp/rc-enter -i`, type `echo probe-enter`, exit, then run
+`atuin search probe-enter`: **no result**. Using `TIRITH_BASH_MODE=preexec` (or no
+tirith), the same steps show the command. A function appended to
+`preexec_functions` that logs its arguments logs every command in preexec mode
+and nothing in enter mode.
+
+### Suggested direction
+
+Before the deferred `eval`, run bash-preexec's hooks for the command when they
+exist (`preexec_functions`, or `__bp_preexec_invoke_exec`'s equivalent), and keep
+`precmd` ordering intact so the exit status is reported correctly. Or document
+that enter mode is incompatible with bash-preexec users, and have `doctor --compat`
+say so.
 
 ---
 

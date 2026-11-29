@@ -6,17 +6,18 @@
 #   10-s0n.sh    the node project's hooks — PATH, the forwarded-ssh-agent
 #                warning, the opt-in keychain ssh-agent lifecycle
 #   60-deas.sh   this file: everything that is taste rather than a hook
-#   90-tirith.sh the pre-execution command gate, which MUST load last
+#   9x-*         reserved for a command gate (tirith), which MUST load last;
+#                none is shipped — see "tirith" at the end of this file
 #
 # So `60-` is not decorative. Anything here that hooks PROMPT_COMMAND or the
-# DEBUG trap (the prompt, fzf, zoxide, direnv) has to sit between those two:
-# after PATH is set, before tirith installs the trap it trampolines.
+# DEBUG trap (the prompt, fzf, zoxide, direnv, atuin) has to sit after PATH is
+# set and before any gate that would trampoline the trap.
 #
 # tag-node only. Workstations keep their own arrangement and never source this.
 
 # --- history -----------------------------------------------------------------
-# NOTE: ignoreboth is why tirith's TIRITH_BASH_PREEXEC_ENFORCE=1 cannot work on
-# these nodes — it needs a trustworthy `history 1`. The gate stays warn-only.
+# NOTE: ignoreboth would also defeat tirith's TIRITH_BASH_PREEXEC_ENFORCE=1 (it
+# needs a trustworthy `history 1`), should a tirith gate ever come back.
 HISTCONTROL=ignoreboth
 HISTSIZE=1000
 HISTFILESIZE=2000
@@ -103,8 +104,7 @@ fi
 # interactive by design; that trust prompt is the tool.
 #
 # After starship/zoxide on purpose: the hook chains onto PROMPT_COMMAND and must
-# see theirs already in place (upstream's "put it last" — within this file;
-# tirith is later still, in its own fragment).
+# see theirs already in place (upstream's "put it last" — within this file).
 if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook bash)"
 fi
@@ -123,13 +123,18 @@ if command -v atuin >/dev/null 2>&1; then
 fi
 
 # --- tirith ------------------------------------------------------------------
-# Not configured here: 90-tirith.sh is node baseline (Ansible, ADR-0042). In its
-# default preexec mode tirith goes blind next to atuin's bash-preexec (a
-# curl|bash line passes unflagged), so the plan in sovera1gn-n0des is for that
-# fragment to pick enter mode when atuin is loaded. Our half is
-# `enter_accept = false` in config/atuin/config.toml — enter mode does not see
-# an accept-line bound after its init, and atuin's enter_accept binds one at
-# runtime. Upstream report: docs/upstream/tirith-bash-preexec.md
+# Deliberately NOT loaded. The tirith binary is on the node, and since
+# sovera1gn-n0des 3fd49bc (ADR-0042 amendment, 2026-11-29) whether a seat hooks
+# it is ours to decide. Next to atuin neither bash mode works (tirith 0.4.2,
+# atuin 18.25.1, measured on h0 2026-11-29):
+#   - preexec: atuin's bash-preexec re-wraps PROMPT_COMMAND every prompt, tirith
+#     reads that as tampering and degrades — a curl|bash line passes unflagged.
+#   - enter: Enter accepts an EMPTY line and tirith runs the real command from
+#     its PROMPT_COMMAND hook (`builtin eval`), so bash-preexec never sees it and
+#     atuin records nothing. Bash history still fills (`history -s`).
+# Agent tool calls never went through an interactive hook, so they were never
+# gated either. Revisit when upstream fixes it: docs/upstream/tirith-bash-preexec.md.
+# A gate that returns goes in its own 9x- fragment, after this file.
 
 # --- browser-harness ---------------------------------------------------------
 # The browser is NOT on this node — it is the real, logged-in Chrome on whichever
