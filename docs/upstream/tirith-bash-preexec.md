@@ -1,8 +1,15 @@
 # Upstream report draft: tirith bash hook vs. bash-preexec (atuin)
 
 Target: <https://github.com/sheeki03/tirith/issues>. **Status: draft, not filed.**
-Before filing, search the tracker again for duplicates. All three issues and both
-side observations were re-run on v0.5.0 and still reproduce there.
+All three issues and both side observations were re-run on v0.5.0 and still
+reproduce there. Tracker searched for duplicates on 2026-11-29 (open and closed
+issues, bodies and comments, PRs): none. Cite these related ones when filing:
+
+- Issue 1: #176 (fixed in 0.4.0) is a different trigger, `extdebug` under
+  `TIRITH_BASH_PREEXEC_ENFORCE=1`. This one is plain preexec mode and survives that fix.
+- Issue 3: #14 (v0.1.8) introduced the deferred `PROMPT_COMMAND` delivery that
+  causes it. #103 is the fish counterpart (atuin's `fish_preexec` not firing),
+  closed after the maintainer could not reproduce it on fish.
 
 These are three separate issues and should be filed separately. Issue 1 is the real
 bug. Issue 2 is a gap in enter mode's guarantee that gets more important once
