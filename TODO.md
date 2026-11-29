@@ -27,21 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P1] bash: atuin records interactive bash again; no tirith hook next to
-  atuin @claude
-  - tirith 0.4.2 enter mode accepts an empty line and runs the real command
-    from its PROMPT_COMMAND hook (`builtin eval -- "$pending_eval"`), so
-    bash-preexec never fires and atuin records nothing (last `sl0p` bash entry
-    2026-11-28 11:45). Its preexec mode goes blind next to atuin instead. The
-    hook was sovera1gn-n0des' `90-tirith.sh`; per its dev `3fd49bc` (ADR-0042
-    amendment 2026-11-29) tirith is now the dotfiles' call.
-  - Decision (human, 2026-11-29): tirith disabled in the dotfiles; no fragment
-    loads it, 60-deas.sh gives the reasons (draft Issues 1-3, re-verified on
-    tirith 0.5.0). Upstream draft corrected and duplicate-searched; not filed.
-  - **Observable check (`node`, `sl0p` on h0):** in a fresh interactive bash
-    on a pty, `echo <probe>` shows in `atuin search --author sl0p` with exit 0,
-    and `declare -F _tirith_enter _tirith_preexec` is empty.
-
 - [ ] [P2] bash: full `mise activate bash` in tag-node's 60-deas.sh, so
   interactive non-login shells load per-directory mise `[env]` @claude
   - From the sovera1gn-n0des session (2026-11-12): herdr-core.service starts
@@ -232,6 +217,22 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P1] bash: atuin records interactive bash again; tirith disabled in the
+  dotfiles (`947187c`, `73dce34`)
+  - tirith enter mode accepts an empty line and runs the real command from its
+    PROMPT_COMMAND hook, so bash-preexec never fires and atuin recorded no typed
+    command (last `sl0p` bash entry 2026-11-28 11:45); preexec mode is blind
+    next to atuin instead. The hook was sovera1gn-n0des' `90-tirith.sh`, dropped
+    in its `3fd49bc`. No fragment loads tirith; 60-deas.sh gives the reasons
+    (draft Issues 1-3, re-verified on tirith 0.5.0).
+  - Observed on `node` (h0, `sl0p`) 2026-11-29, after a full
+    `s0n-self-provision` (`failed=0`) on `73dce34`: rc.d holds `10-s0n.sh`,
+    `20-hermes.sh`, `60-deas.sh` only; in a fresh pty bash
+    `declare -F _tirith_enter _tirith_preexec` is empty and `echo <probe>` shows
+    in `atuin search --author sl0p` with exit 0; the three `atuin hook
+    claude-code` entries survived the converge's settings.json reconcile.
+  - Not done: upstream report (`docs/upstream/tirith-bash-preexec.md`) is
+    duplicate-searched but not filed. `desktop` not checked (tag-node only).
 - [x] [P2] atuin: record the shell commands agents run (claude, hermes, omp,
   opencode) (`86f4f2a`)
   - `just atuin-agents` runs `atuin setup --only --no-import --agent-history`
