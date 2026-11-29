@@ -123,18 +123,27 @@ if command -v atuin >/dev/null 2>&1; then
 fi
 
 # --- tirith ------------------------------------------------------------------
-# Deliberately NOT loaded. The tirith binary is on the node, and since
+# DISABLED: deliberately not loaded. The binary is on the node, but since
 # sovera1gn-n0des 3fd49bc (ADR-0042 amendment, 2026-11-29) whether a seat hooks
-# it is ours to decide. Next to atuin neither bash mode works (tirith 0.4.2,
-# atuin 18.25.1, measured on h0 2026-11-29):
-#   - preexec: atuin's bash-preexec re-wraps PROMPT_COMMAND every prompt, tirith
-#     reads that as tampering and degrades — a curl|bash line passes unflagged.
-#   - enter: Enter accepts an EMPTY line and tirith runs the real command from
-#     its PROMPT_COMMAND hook (`builtin eval`), so bash-preexec never sees it and
-#     atuin records nothing. Bash history still fills (`history -s`).
-# Agent tool calls never went through an interactive hook, so they were never
-# gated either. Revisit when upstream fixes it: docs/upstream/tirith-bash-preexec.md.
-# A gate that returns goes in its own 9x- fragment, after this file.
+# it is ours to decide, and next to atuin no bash mode is worth loading. All
+# re-verified on tirith 0.5.0 / atuin 18.25.1 / bash 5.3 on h0, 2026-11-29; the
+# issue numbers are in docs/upstream/tirith-bash-preexec.md:
+#   - Issue 1, preexec mode is blind: atuin's bash-preexec re-wraps
+#     PROMPT_COMMAND every prompt, tirith reads that as tampering and degrades,
+#     and a curl|bash line then passes with no finding. (Upstream #176, fixed in
+#     0.4.0, is a different trigger; this one survives it.)
+#   - Issue 3, enter mode costs atuin its history: Enter accepts an EMPTY line
+#     and tirith runs the real command from its PROMPT_COMMAND hook (`builtin
+#     eval`, the deferred delivery from upstream #14), so bash-preexec never sees
+#     it and atuin records nothing. Bash history still fills (`history -s`).
+#   - Issue 2, enter mode's gate has a hole anyway: an accept-line binding made
+#     after `tirith init` (atuin's enter_accept, or a typed `bind`) runs a line
+#     unchecked. Hence enter_accept = false in config/atuin/config.toml.
+# tirith has no off switch (it ignores inherited disables, by design), so
+# "disabled" means no fragment loads it. Agent tool calls never ran through an
+# interactive hook, so they lose nothing. A shell started before the old
+# 90-tirith.sh was removed still has it loaded until it is restarted.
+# Re-enable once upstream fixes Issues 1 or 3, in its own 9x- fragment, after this file.
 
 # --- browser-harness ---------------------------------------------------------
 # The browser is NOT on this node — it is the real, logged-in Chrome on whichever

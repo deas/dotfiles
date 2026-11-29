@@ -35,9 +35,9 @@ that same `*.md` rule and is never linked.
     2026-11-28 11:45). Its preexec mode goes blind next to atuin instead. The
     hook was sovera1gn-n0des' `90-tirith.sh`; per its dev `3fd49bc` (ADR-0042
     amendment 2026-11-29) tirith is now the dotfiles' call.
-  - Decision (peer request, disabling allowed): ship no tirith fragment;
-    record why in 60-deas.sh, correct the upstream draft's "atuin still
-    records" claim.
+  - Decision (human, 2026-11-29): tirith disabled in the dotfiles; no fragment
+    loads it, 60-deas.sh gives the reasons (draft Issues 1-3, re-verified on
+    tirith 0.5.0). Upstream draft corrected and duplicate-searched; not filed.
   - **Observable check (`node`, `sl0p` on h0):** in a fresh interactive bash
     on a pty, `echo <probe>` shows in `atuin search --author sl0p` with exit 0,
     and `declare -F _tirith_enter _tirith_preexec` is empty.
