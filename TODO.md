@@ -27,6 +27,21 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P1] bash: atuin records interactive bash again; no tirith hook next to
+  atuin @claude
+  - tirith 0.4.2 enter mode accepts an empty line and runs the real command
+    from its PROMPT_COMMAND hook (`builtin eval -- "$pending_eval"`), so
+    bash-preexec never fires and atuin records nothing (last `sl0p` bash entry
+    2026-11-28 11:45). Its preexec mode goes blind next to atuin instead. The
+    hook was sovera1gn-n0des' `90-tirith.sh`; per its dev `3fd49bc` (ADR-0042
+    amendment 2026-11-29) tirith is now the dotfiles' call.
+  - Decision (peer request, disabling allowed): ship no tirith fragment;
+    record why in 60-deas.sh, correct the upstream draft's "atuin still
+    records" claim.
+  - **Observable check (`node`, `sl0p` on h0):** in a fresh interactive bash
+    on a pty, `echo <probe>` shows in `atuin search --author sl0p` with exit 0,
+    and `declare -F _tirith_enter _tirith_preexec` is empty.
+
 - [ ] [P2] bash: full `mise activate bash` in tag-node's 60-deas.sh, so
   interactive non-login shells load per-directory mise `[env]` @claude
   - From the sovera1gn-n0des session (2026-11-12): herdr-core.service starts
