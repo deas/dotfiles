@@ -88,6 +88,53 @@ provision *args:
     "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
   mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home {{args}}
 
+# The upgrade sweep: what `provision` installs but never moves, because nothing
+# here pins it. The agent skills that track a branch (`asm update`), every
+# installed Claude Code plugin, and the hermes gateway, which upgrades itself
+# (`hermes update`: snapshot, rollback, config migration, restart). Tools are
+# not swept: the mise pins are this repo's, so bumping one is an edit here.
+# Each step probes for its tool and one failing step does not stop the next.
+
+# Move the skills, Claude Code plugins and hermes to their newest versions
+upgrade:
+  #!/usr/bin/env bash
+  set -uo pipefail
+  cd "$HOME"
+  failed=()
+  if command -v asm >/dev/null; then
+    echo "upgrade: agent skills (asm update)"
+    out="$(asm update --yes --json)" && [ "$(jq -r '.summary.failed // 0' <<<"$out")" = 0 ] \
+      || failed+=(skills)
+    jq -r '"  updated: \(.summary.updated // 0), failed: \(.summary.failed // 0)"' <<<"$out" 2>/dev/null
+  else
+    echo "upgrade: no asm, skills skipped"
+  fi
+  plugins="$HOME/.claude/plugins/installed_plugins.json"
+  if command -v claude >/dev/null && [ -f "$plugins" ]; then
+    for p in $(jq -r '.plugins // {} | keys[]' "$plugins"); do
+      echo "upgrade: plugin $p"
+      claude plugin update "$p" || failed+=("plugin $p")
+    done
+  else
+    echo "upgrade: no claude or no installed plugins, plugins skipped"
+  fi
+  if [ -x "$HOME/.local/bin/hermes" ]; then
+    if "$HOME/.local/bin/hermes" update --check | grep -q 'Up to date'; then
+      echo "upgrade: hermes is up to date"
+    else
+      echo "upgrade: hermes update"
+      "$HOME/.local/bin/hermes" update --yes || failed+=(hermes)
+    fi
+  fi
+  # The playwright MCP pin is ours to bump, so this only reports drift.
+  current="$(mise current npm:@playwright/mcp 2>/dev/null)"
+  if [ -n "$current" ]; then
+    latest="$(mise latest npm:@playwright/mcp 2>/dev/null)"
+    [ -z "$latest" ] || [ "$latest" = "$current" ] \
+      || echo "upgrade: playwright MCP is pinned at $current, $latest is published (bump it here)"
+  fi
+  [ ${#failed[@]} -eq 0 ] || { echo "upgrade: failed: ${failed[*]}" >&2; exit 1; }
+
 # --- nix: user-scoped packages -----------------------------------------------
 # The sibling of the mise tool set. The DECLARATION is config/nix/env: a flake
 # plus pkgs.d/ fragments that rcm layers by the same tags as everything else,

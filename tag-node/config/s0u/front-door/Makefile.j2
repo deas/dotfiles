@@ -13,28 +13,28 @@ SELF_PROVISION := {{ us3rs_front_door_wrapper }}
 {% endif %}
 
 .DEFAULT_GOAL := provision
-.PHONY: help provision services{{ ' bootstrap dotfiles skills upgrade' if us3rs_front_door_wrapper else '' }}{{ ' hermes-status' if us3rs_hm_outcome in ['running', 'skipped'] else '' }}
+.PHONY: help provision upgrade services{{ ' bootstrap dotfiles skills' if us3rs_front_door_wrapper else '' }}{{ ' hermes-status' if us3rs_hm_outcome in ['running', 'skipped'] else '' }}
 
 provision: ## Reconcile this home: the s0u home playbook over your dotfiles
 	just provision
+
+upgrade: ## Move the skills, Claude Code plugins and hermes to their newest
+	just upgrade
 
 help: ## List the targets (the story: ~/README.md)
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
 {% if us3rs_front_door_wrapper %}
 
 # The node's half, through its self-provision wrapper: the dotfiles clone and
-# rcup, the seat manifest, the delivered secrets, the skills.
+# rcup, the seat manifest, the delivered secrets, the node's own skill.
 bootstrap: ## Cold seat: the node's half in one pass; then `make provision`
 	$(SELF_PROVISION) -e user_bootstrap=true
 
 dotfiles: ## Re-clone and re-link the dotfiles (the node's rcm pass)
 	$(SELF_PROVISION) --tags dotfiles
 
-skills: ## Reconcile the declared agent skills (asm)
+skills: ## The node's own skill (s0n-node-env); yours come with `make provision`
 	$(SELF_PROVISION) --tags skills
-
-upgrade: ## Upgrade this user plane (asm skills, agent plugins, hermes)
-	$(SELF_PROVISION) --tags upgrade
 {% endif %}
 
 services: ## Show your user services (systemd --user) and rootless containers
