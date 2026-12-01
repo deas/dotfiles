@@ -1,0 +1,179 @@
+# The agent skills every seat on a node carries, as a FRAGMENT of
+# ~/.config/asm/skills.yml: the home framework (`just provision`) installs them
+# through asm, after the home-environment skill it ships itself. Moved here from
+# the node framework's catalog (sovera1gn-n0des ADR-0055, ticket 13); the node
+# keeps installing only its own node-environment skill.
+#
+# Each entry installs `source` (anything `asm install` accepts:
+# github:owner/repo[#ref][:path], an https URL, a local path) into every
+# provider in `providers`; asm's id for Claude Code is `claude`. `dir_name` is
+# the installed directory when it differs from `name`. A `#ref` in `source` is
+# the pin: a changed source reinstalls on the next `just provision`, and a
+# branch moves with `just upgrade` (asm update). Removal is a tombstone, never a
+# deleted line: `state: absent` uninstalls from every listed provider,
+# `providers_absent: [<p>]` from those only.
+#
+# Claude Code gets the mattpocock set from upstream's PLUGIN (the seat overlay's
+# claude_code.plugins), because upstream's plugin manifest tracks the set and a
+# hand-kept mirror drifts (it already had: 21 against upstream's 22). So these
+# entries are the opencode and pi half, and `providers_absent: [claude]`
+# sweeps the claude-side copies older homes still carry.
+skills:
+  - name: mattpocock-ask-matt
+    source: "github:mattpocock/skills#main:skills/engineering/ask-matt"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: ask-matt
+  - name: mattpocock-diagnosing-bugs
+    source: "github:mattpocock/skills#main:skills/engineering/diagnosing-bugs"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: diagnosing-bugs
+  - name: mattpocock-grill-with-docs
+    source: "github:mattpocock/skills#main:skills/engineering/grill-with-docs"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: grill-with-docs
+  - name: mattpocock-triage
+    source: "github:mattpocock/skills#main:skills/engineering/triage"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: triage
+  - name: mattpocock-improve-codebase-architecture
+    source: "github:mattpocock/skills#main:skills/engineering/improve-codebase-architecture"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: improve-codebase-architecture
+  - name: mattpocock-setup-matt-pocock-skills
+    source: "github:mattpocock/skills#main:skills/engineering/setup-matt-pocock-skills"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: setup-matt-pocock-skills
+  - name: mattpocock-tdd
+    source: "github:mattpocock/skills#main:skills/engineering/tdd"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: tdd
+  - name: mattpocock-to-spec
+    source: "github:mattpocock/skills#main:skills/engineering/to-spec"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: to-spec
+  - name: mattpocock-to-tickets
+    source: "github:mattpocock/skills#main:skills/engineering/to-tickets"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: to-tickets
+  - name: mattpocock-wayfinder
+    source: "github:mattpocock/skills#main:skills/engineering/wayfinder"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: wayfinder
+  - name: mattpocock-implement
+    source: "github:mattpocock/skills#main:skills/engineering/implement"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: implement
+  - name: mattpocock-prototype
+    source: "github:mattpocock/skills#main:skills/engineering/prototype"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: prototype
+  - name: mattpocock-research
+    source: "github:mattpocock/skills#main:skills/engineering/research"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: research
+  - name: mattpocock-domain-modeling
+    source: "github:mattpocock/skills#main:skills/engineering/domain-modeling"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: domain-modeling
+  - name: mattpocock-codebase-design
+    source: "github:mattpocock/skills#main:skills/engineering/codebase-design"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: codebase-design
+  - name: mattpocock-code-review
+    source: "github:mattpocock/skills#main:skills/engineering/code-review"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: code-review
+  - name: mattpocock-grill-me
+    source: "github:mattpocock/skills#main:skills/productivity/grill-me"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: grill-me
+  - name: mattpocock-grilling
+    source: "github:mattpocock/skills#main:skills/productivity/grilling"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: grilling
+  - name: mattpocock-handoff
+    source: "github:mattpocock/skills#main:skills/productivity/handoff"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: handoff
+  - name: mattpocock-teach
+    source: "github:mattpocock/skills#main:skills/productivity/teach"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: teach
+  # RENAMED UPSTREAM 2026-07-31: `writing-great-skills` became
+  # `writing-for-agents` ("Clean rename, no alias" — the reference now covers any
+  # document an agent consumes, not just skills). The old path is simply gone from
+  # the repo, so `asm update` could no longer find it and failed the whole
+  # `--tags upgrade` sweep on the summary.failed gate — taking hermes and the
+  # Claude Code plugins down with it, since they run after skills.
+  - name: mattpocock-writing-for-agents
+    source: "github:mattpocock/skills#main:skills/productivity/writing-for-agents"
+    providers: [opencode, pi]
+    providers_absent: [claude]
+    dir_name: writing-for-agents
+  # Tombstone for the pre-rename copy (ADR-0026): deleting the entry above would
+  # have left the dead skill installed AND still tracked by asm, which is what
+  # `asm update` chokes on — the rename only lands once the old one is uninstalled.
+  # All three providers, not just `providers_absent`, because the skill was
+  # present for opencode/pi; the claude uninstall is a clean skip (`removes`).
+  - name: mattpocock-writing-great-skills
+    source: "github:mattpocock/skills#main:skills/productivity/writing-great-skills"
+    providers: [opencode, pi, claude]
+    state: absent
+    dir_name: writing-great-skills
+  - name: karpathy-guidelines
+    source: "github:szkocot/andrej-karpathy-skills"
+    providers: [claude, opencode, pi]
+    all: true
+  # Upstream publishes this as a Claude Code PLUGIN, but it stays on asm: the
+  # ADR-0026 amendment moves a skill to a plugin because upstream's manifest
+  # tracks a set our mirror cannot (mattpocock: 22 skills, our copy had 21) —
+  # an argument with no force at ONE skill, where both mechanisms cost one
+  # declaration. asm also needs no per-user `claude` shim (ADR-0043), and one
+  # entry reaches every provider instead of a `plugins:` block plus an asm entry
+  # for the rest. Nested inside the plugin dir; the repo carries no tags, so
+  # `#main` tracks upstream like the mattpocock entries. NOTE: its SKILL.md has
+  # no `version:` field (asm reports 0.0.0), so verify a refresh by diffing
+  # SKILL.md, not by reading a version.
+  - name: humanlayer-show-me
+    source: "github:humanlayer/skills#main:plugins/show-me/skills/show-me"
+    providers: [claude, opencode, pi]
+    dir_name: show-me
+  # The non-claude half of the typesafe-ai delivery: `claude` gets this same
+  # skill from the overlay's claude_code.plugins (marketplace `typesafe-ai`), so it is
+  # deliberately absent from `providers` here — plugins are Claude-Code-only,
+  # and a second copy would shadow the plugin's. No `providers_absent:`
+  # tombstone: claude never had an asm copy of this one to sweep.
+  #
+  # Single-skill subpath rather than `all: true` — the repo holds exactly one
+  # SKILL.md and the subpath form is the faithful equivalent of asm's/skills'
+  # per-skill selection. `dir_name` is unnecessary because the skill's own
+  # frontmatter `name:` is `typesafe-ai`, which is both the installed dir and
+  # this entry's logical id.
+  #
+  # Unpinned (`#main`) to match that plugin declaration, NOT for the
+  # mattpocock reason — this repo does carry a tag (`v0.5.7`, == plugin.json's
+  # version). Pinning is therefore available here and is a one-word change
+  # (`#v0.5.7`), but it must be made on BOTH sides or the providers drift apart.
+  - name: typesafe-ai
+    source: "github:typesafe-ai/skills#main:skills/typesafe-ai"
+    providers: [opencode, pi]

@@ -1,16 +1,16 @@
-# Agent skills for accounts on machines carrying the `node` tag — linked to
-# ~/.config/asm/skills.yml, read by the s0n user layer (roles/asm_skills) and
-# reconciled into every provider listed below.
+# Agent skills for accounts on machines carrying the `node` tag, linked to
+# ~/.config/asm/skills.yml and installed by `just provision` (the home
+# framework's skills step) into every provider listed below. The fragments in
+# ~/.config/asm/skills.d/ come after this file, a later name replacing an
+# earlier one; config/asm/skills.d/10-catalog.yml carries the shared catalog.
 #
-# This file DECLARES; the node still reconciles. The project catalog
-# (gv-agents.yml `asm_skills`) supplies the default set, entries here override
-# it BY NAME and append what is new, and the removal half stays with the node:
-# dropping an entry here leaves the skill installed — retire one with
-# `state: absent`, not by deleting the lines.
+# Removal is explicit: dropping an entry here leaves the skill installed —
+# retire one with `state: absent`, not by deleting the lines.
 #
-# Universal skills belong in the untagged root's config/asm/skills.yml instead;
-# nothing here reaches a desktop (TAGS="desktop"). A single seat's set goes in
-# tag-user-<login>-node/config/asm/skills.yml, which outranks this file.
+# Universal skills belong in the untagged root's config/asm/skills.d/ instead;
+# nothing here reaches a desktop (TAGS="desktop"). A single seat adds a
+# fragment under tag-user-<login>/config/asm/skills.d/: rcm resolves a
+# collision per file, so a seat's own skills.yml would shadow this whole set.
 
 skills:
   # ---- Google Workspace -----------------------------------------------------
@@ -115,8 +115,8 @@ skills:
   # declared in this repo at all. The connecting client owns it (`hc machine
   # add <user>@h0` installs, `hc machine update` upgrades), which keeps client
   # and node cores version-matched. Upstream: the stub
-  # "rarely changes". A branch source never changes its string, so the node's
-  # source marker won't see an upstream edit — `make upgrade` refreshes it.
+  # "rarely changes". A branch source never changes its string, so the source
+  # marker won't see an upstream edit — `just upgrade` refreshes it.
   #
   # Its description is broad on purpose upstream ("prefer it over your own
   # sub-agent tool, shell '&', nohup or tmux"); outside an hc terminal it asks

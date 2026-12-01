@@ -14,9 +14,13 @@ just provision   # or: make
 
 It installs the pinned home framework (s0u, `sovera1gn.us3rs`) and runs its
 home playbook over this home: your mise tools, Claude Code's configuration
-and plugins, your user services, the shell hooks, the Neovim plugins, and
-this file. It ends with a report of what it found and did. Run it again
-whenever your dotfiles change; a second run changes nothing.
+and plugins, your agent skills, your user services, the shell hooks, the
+Neovim plugins, and this file. It ends with a report of what it found and
+did. Run it again whenever your dotfiles change; a second run changes nothing.
+
+What it installs it never moves past its declaration. `make upgrade`
+(`just upgrade`) does: the skills that track a branch, every Claude Code
+plugin, and hermes, which upgrades itself.
 
 ## This machine
 
@@ -45,7 +49,7 @@ just provision
 
 The first clones your dotfiles and links them (rcm), which is what brings
 `just provision` into the home. After that `make` is the verb; `make bootstrap`,
-`make dotfiles`, `make skills` and `make upgrade` reach the node's half.
+`make dotfiles` and `make skills` (the node's own skill) reach the node's half.
 {% endif %}
 
 ## Where things are declared
@@ -55,6 +59,9 @@ Everything is in your dotfiles repo (`~/dotfiles`), linked by rcm:
 - **`~/.config/s0u/overlay.d/*.yml`**: what `just provision` does for this
   seat (harness, MCP servers, plugins, services, `shell.keychain`), merged in
   name order over the base profile.
+- **`~/.config/asm/skills.yml` and `skills.d/*.yml`**: your agent skills, which
+  `just provision` installs through asm. Removing one is a `state: absent`
+  entry, not a deleted line.
 - **mise**: your tool set. `just provision` runs `mise install`; a tool that
   fails to install is a warning, and the steps that need it skip.
 - **nix**: `config/nix/env/pkgs.d/`, applied with `just nix-sync`.
