@@ -49,6 +49,40 @@ create-ks-secret key:
 json-merge glob:
     jq -s 'reduce .[] as $item ({}; . * $item)' {{glob}}
 
+# --- s0u: the home framework ------------------------------------------------
+# What this home does for itself (sovera1gn-n0des ADR-0055): the machinery is
+# the collection sovera1gn.us3rs (s0u), this repo holds only the pin below,
+# the overlay (config/s0u/overlay.d, plus each seat's own fragment under
+# tag-user-<login>/, which s0u reads from ~/.config/s0u/overlay.d) and the
+# ansible-core declaration
+# (config/mise/conf.d/s0u.toml). The node framework never runs this recipe and
+# this recipe never runs the node's: their only seam is the seat manifest
+# ~/.config/s0n/seat.yml, absent on a machine no node manages.
+#
+# s0u comes from the node-local mirror where one is reachable, so an agent seat
+# with no GitHub credentials still gets it, and from GitHub otherwise (that
+# repo is private: only the operator's machines can reach it there).
+
+# The s0u pin: a branch, tag or commit of sovera1gn-n0des. S0U_REF overrides it.
+s0u_ref := env("S0U_REF", "dev")
+s0u_mirror := "file:///var/devops/s0n/projects/sovera1gn-n0des"
+s0u_github := "git@github.com:deas/sovera1gn-n0des.git"
+
+# Install the pinned s0u and run its home playbook over this home
+provision *args:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  cd "$HOME"
+  # A shell opened inside a project carries that project's Ansible settings.
+  unset ANSIBLE_CONFIG ANSIBLE_INVENTORY ANSIBLE_VAULT_PASSWORD_FILE ANSIBLE_ROLES_PATH
+  repo="{{s0u_github}}"
+  git ls-remote "{{s0u_mirror}}" HEAD >/dev/null 2>&1 && repo="{{s0u_mirror}}"
+  export ANSIBLE_COLLECTIONS_PATH="$HOME/.local/share/s0u/collections"
+  echo "provision: s0u {{s0u_ref}} from $repo"
+  mise exec -- ansible-galaxy collection install --force -p "$ANSIBLE_COLLECTIONS_PATH" \
+    "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
+  mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home {{args}}
+
 # --- nix: user-scoped packages -----------------------------------------------
 # The sibling of the mise tool set. The DECLARATION is config/nix/env: a flake
 # plus pkgs.d/ fragments that rcm layers by the same tags as everything else,

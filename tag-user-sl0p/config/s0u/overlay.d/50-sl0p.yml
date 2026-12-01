@@ -1,0 +1,13 @@
+---
+# sl0p's harness, over the base profile (config/s0u/overlay.d/00-base.yml).
+claude_code:
+  mcp: [context7, tavily, cve-now]
+  plugins:
+    # kepano's Obsidian skills (markdown, bases, canvas, obsidian-cli, defuddle,
+    # knap). obsidian-cli needs a running desktop app and does nothing on a
+    # headless node; defuddle and knap need their CLIs in this seat's mise set.
+    # Unpinned: upstream carries no tags.
+    obsidian-skills:
+      source: {source: github, repo: kepano/obsidian-skills}
+      enabled: [obsidian]
+      disabled: []
