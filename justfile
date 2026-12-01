@@ -78,6 +78,11 @@ provision *args:
   repo="{{s0u_github}}"
   git ls-remote "{{s0u_mirror}}" HEAD >/dev/null 2>&1 && repo="{{s0u_mirror}}"
   export ANSIBLE_COLLECTIONS_PATH="$HOME/.local/share/s0u/collections"
+  # Only s0u's own runtime (config/mise/conf.d/s0u.toml): from $HOME a bare
+  # `mise exec` installs every missing tool of the seat, so one failing tool
+  # (a trust-policy refusal, 2026-12-01) would block provisioning.
+  mise install --quiet uv pipx:ansible-core
+  export MISE_EXEC_AUTO_INSTALL=false
   echo "provision: s0u {{s0u_ref}} from $repo"
   mise exec -- ansible-galaxy collection install --force -p "$ANSIBLE_COLLECTIONS_PATH" \
     "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
