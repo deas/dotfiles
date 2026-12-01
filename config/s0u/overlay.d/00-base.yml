@@ -13,6 +13,17 @@
 # On a node the manifest's features outrank this: `web` refuses it.
 harness: true
 
+# The playwright MCP unit (ADR-0041), run by s0u where the seat manifest says
+# `playwright: true` and on the port its estate assigns; s0u's defaults carry
+# the rest (loopback, chromium's own sandbox, the hidden credential paths).
+# Without a manifest nothing runs or retires it unless a fragment sets
+# `enabled:` (and `port:`). The server is the seat's own `npm:@playwright/mcp`
+# mise pin.
+playwright:
+  # The distro chromium, which `pacman -Syu` keeps current, rather than a
+  # browser download per seat.
+  executable_path: /usr/bin/chromium
+
 claude_code:
   model: claude-opus-4-8
   permissions:
