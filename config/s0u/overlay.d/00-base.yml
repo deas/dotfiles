@@ -24,6 +24,31 @@ playwright:
   # browser download per seat.
   executable_path: /usr/bin/chromium
 
+# The hermes gateway (ADR-0038), run by s0u where the seat manifest says
+# `hermes: true`. s0u's defaults carry the install, the units and their
+# hardening; the node its bind, ports and public names and, as delivered
+# files, its credentials and allowlists. Nothing here is a secret.
+hermes:
+  # hermes's managed scope: applied over every profile, and `hermes config
+  # set` refuses to change these.
+  managed_env:
+    TERMINAL_MODAL_IMAGE: nikolaik/python-nodejs:python3.11-nodejs20
+    TERMINAL_TIMEOUT: "60"
+    TERMINAL_LIFETIME_SECONDS: "300"
+    BROWSERBASE_PROXIES: "true"
+    BROWSERBASE_ADVANCED_STEALTH: "false"
+    BROWSER_SESSION_TIMEOUT: "300"
+    BROWSER_INACTIVITY_TIMEOUT: "120"
+    # The distro chromium, which `pacman -Syu` keeps patched. Without it hermes
+    # downloads its own Chrome for Testing that nothing upgrades; with it s0u
+    # also declines hermes's own on `hermes update`.
+    AGENT_BROWSER_EXECUTABLE_PATH: /usr/bin/chromium
+    WEB_TOOLS_DEBUG: "false"
+    VISION_TOOLS_DEBUG: "false"
+    MOA_TOOLS_DEBUG: "false"
+    IMAGE_TOOLS_DEBUG: "false"
+    HERMES_MAX_ITERATIONS: "90"
+
 claude_code:
   model: claude-opus-4-8
   permissions:
