@@ -26,8 +26,9 @@ help: ## List the targets (the story: ~/README.md)
 {% if us3rs_front_door_wrapper %}
 
 # The node's half, through its self-provision wrapper: the dotfiles clone and
-# rcup, the seat manifest, the delivered secrets, the node's own skill.
-bootstrap: ## Cold seat: the node's half in one pass; then `make provision`
+# rcup, the seat manifest, the delivered secrets, the node's own skill. A whole
+# run then hands over to `just provision`; the scoped targets below do not.
+bootstrap: ## Cold seat: both halves in one pass (the node's, then `just provision`)
 	$(SELF_PROVISION) -e user_bootstrap=true
 
 dotfiles: ## Re-clone and re-link the dotfiles (the node's rcm pass)
