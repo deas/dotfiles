@@ -1,0 +1,10 @@
+# The home framework's runtime (sovera1gn-n0des ADR-0055): `just provision`
+# runs s0u's home playbook with this ansible-core, on every machine and every
+# seat — a laptop no node manages included, hence the untagged root.
+# Keep the version in step with s0u's tested pin (its container tests build on
+# the ansible-core sovera1gn-n0des pins in pyproject.toml).
+[tools]
+# uv backs the pipx: entry; declared here so a machine with no other uv works.
+uv = "latest"
+# --python 3.14: the same hedge as the other pipx: entries against 3.15 wheels.
+"pipx:ansible-core" = { version = "2.21.0", uvx_args = "--python 3.14" }
