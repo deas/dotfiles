@@ -1,0 +1,80 @@
+<!-- {{ ansible_managed }} -->
+<!-- Rendered by `just provision` from the dotfiles
+     (tag-node/config/s0u/front-door/README.md.j2): an edit here is
+     overwritten. Change the template instead. -->
+
+# `{{ us3rs_user }}`: your home
+
+This home is reconciled **by you, without sudo**, from your dotfiles. One
+command does it, and `make` alone runs it:
+
+```sh
+just provision   # or: make
+```
+
+It installs the pinned home framework (s0u, `sovera1gn.us3rs`) and runs its
+home playbook over this home: your mise tools, Claude Code's configuration
+and plugins, your user services, the shell hooks, the Neovim plugins, and
+this file. It ends with a report of what it found and did. Run it again
+whenever your dotfiles change; a second run changes nothing.
+
+## This machine
+
+{% if us3rs_front_door_node_section %}
+A node manages this seat. What it is, who else lives here and what it expects
+of you: [`~/.config/s0n/README.md`]({{ us3rs_front_door_node_section }}). What it declares for
+you (features, ports, the secret files it delivers) is
+`~/.config/s0n/seat.yml`, which `just provision` reads. Both are the node's,
+read-only to you.
+{% else %}
+No node manages this home: `just provision` takes your dotfiles' defaults.
+{% endif %}
+{% if us3rs_front_door_wrapper %}
+
+## A cold seat
+
+The node and the home each have a door, and a fresh seat goes through both,
+the node's first:
+
+```sh
+{{ us3rs_front_door_wrapper | replace(us3rs_home, '~') }} -e user_bootstrap=true   # the node's half: dotfiles, manifest, secrets
+just provision                                         # the home's half
+```
+
+The first clones your dotfiles and links them (rcm), which is what brings
+`just provision` into the home. After that `make` is the verb; `make bootstrap`,
+`make dotfiles`, `make skills` and `make upgrade` reach the node's half.
+{% endif %}
+
+## Where things are declared
+
+Everything is in your dotfiles repo (`~/dotfiles`), linked by rcm:
+
+- **`~/.config/s0u/overlay.d/*.yml`**: what `just provision` does for this
+  seat (harness, MCP servers, plugins, services, `shell.keychain`), merged in
+  name order over the base profile.
+- **mise**: your tool set. `just provision` runs `mise install`; a tool that
+  fails to install is a warning, and the steps that need it skip.
+- **nix**: `config/nix/env/pkgs.d/`, applied with `just nix-sync`.
+- **The shell**: `~/.bashrc` sources `~/.config/s0n/rc.d/*.sh` in order:
+  `10-s0n.sh` is the home framework's hooks (PATH, the forwarded-agent
+  warning, the session's git author), and your own fragments sort after it.
+- **Your own targets**: `~/Makefile.local`, included by `~/Makefile`.
+
+The node may reset that clone to its remote, so push your work rather than
+leaving it in `~/dotfiles`.
+
+## Services
+
+Run your own services **rootless**, under your user systemd: a unit in
+`~/.config/systemd/user/`, `systemctl --user enable --now <unit>`. `make
+services` shows what you have.
+{% if us3rs_hm_outcome in ['running', 'skipped'] %}
+
+The **hermes gateway** runs here as `hermes-agent.service` and
+`hermes-dashboard.service`. `just provision` renders and restarts them, from
+the keys the node delivers. `make hermes-status` shows its state, its real log
+is `~/.hermes/logs/agent.log`, and hermes upgrades itself (`hermes update`).
+Do not run `hermes gateway install`: it writes a competing unit, which the
+next `just provision` removes.
+{% endif %}

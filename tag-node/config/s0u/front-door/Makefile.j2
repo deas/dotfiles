@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+# The front door to this $HOME. Rendered by `just provision` from the dotfiles
+# (tag-node/config/s0u/front-door/Makefile.j2), so an edit here is overwritten:
+# change the template, or add your own targets to ~/Makefile.local.
+# `make` alone runs `just provision`; `make help` lists the rest. The story
+# behind it: ~/README.md.
+
+# systemd --user needs a session bus; a `sudo -iu` login has none, so supply
+# the runtime dir when it is unset.
+USER_SYSTEMCTL := XDG_RUNTIME_DIR=$${XDG_RUNTIME_DIR:-/run/user/$$(id -u)} systemctl --user
+{% if us3rs_front_door_wrapper %}
+SELF_PROVISION := {{ us3rs_front_door_wrapper }}
+{% endif %}
+
+.DEFAULT_GOAL := provision
+.PHONY: help provision services{{ ' bootstrap dotfiles skills upgrade' if us3rs_front_door_wrapper else '' }}{{ ' hermes-status' if us3rs_hm_outcome in ['running', 'skipped'] else '' }}
+
+provision: ## Reconcile this home: the s0u home playbook over your dotfiles
+	just provision
+
+help: ## List the targets (the story: ~/README.md)
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
+{% if us3rs_front_door_wrapper %}
+
+# The node's half, through its self-provision wrapper: the dotfiles clone and
+# rcup, the seat manifest, the delivered secrets, the skills.
+bootstrap: ## Cold seat: the node's half in one pass; then `make provision`
+	$(SELF_PROVISION) -e user_bootstrap=true
+
+dotfiles: ## Re-clone and re-link the dotfiles (the node's rcm pass)
+	$(SELF_PROVISION) --tags dotfiles
+
+skills: ## Reconcile the declared agent skills (asm)
+	$(SELF_PROVISION) --tags skills
+
+upgrade: ## Upgrade this user plane (asm skills, agent plugins, hermes)
+	$(SELF_PROVISION) --tags upgrade
+{% endif %}
+
+services: ## Show your user services (systemd --user) and rootless containers
+	-@$(USER_SYSTEMCTL) list-units --type=service --no-pager 2>/dev/null || echo "no user systemd bus (no linger here?)"
+	-@command -v docker >/dev/null 2>&1 && docker ps 2>/dev/null || true
+{% if us3rs_hm_outcome in ['running', 'skipped'] %}
+
+hermes-status: ## Show the gateway's version, unit state and recent log
+	@hermes --version
+	-@$(USER_SYSTEMCTL) --no-pager status hermes-agent | head -12
+	-@tail -n 20 $(HOME)/.hermes/logs/agent.log
+{% endif %}
+
+-include $(HOME)/Makefile.local
