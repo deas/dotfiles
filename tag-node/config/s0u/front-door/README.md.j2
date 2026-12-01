@@ -38,18 +38,19 @@ No node manages this home: `just provision` takes your dotfiles' defaults.
 ## A cold seat
 
 The node and the home each have a door, and a fresh seat goes through both,
-the node's first:
+the node's first. One command does it:
 
 ```sh
-# the node's half: dotfiles, manifest, secrets
 {{ us3rs_front_door_wrapper | replace(us3rs_home, '~') }} -e user_bootstrap=true
-# the home's half
-just provision
 ```
 
-The first clones your dotfiles and links them (rcm), which is what brings
-`just provision` into the home. After that `make` is the verb; `make bootstrap`,
-`make dotfiles` and `make skills` (the node's own skill) reach the node's half.
+The wrapper clones your dotfiles and links them (rcm), writes the manifest and
+delivers your secrets, then hands over to `just provision`. `--no-home` stops it
+after the node's half, as does a scoped (`--tags`) or dry (`--check`) run. A
+wrapper planted before 2026-12-01 does not hand over: run `just provision`
+after it. From then on `make` is the verb; `make bootstrap` repeats this pass,
+and `make dotfiles` and `make skills` (the node's own skill) reach only the
+node's half.
 {% endif %}
 
 ## Where things are declared
