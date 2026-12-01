@@ -64,7 +64,7 @@ json-merge glob:
 # repo is private: only the operator's machines can reach it there).
 
 # The s0u pin: a branch, tag or commit of sovera1gn-n0des. S0U_REF overrides it.
-s0u_ref := env("S0U_REF", "feature-home-provisioning")
+s0u_ref := env("S0U_REF", "dev")
 s0u_mirror := "file:///var/devops/s0n/projects/sovera1gn-n0des"
 s0u_github := "git@github.com:deas/sovera1gn-n0des.git"
 
