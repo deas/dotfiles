@@ -1,8 +1,0 @@
----
-# This seat's configuration for s0u's home playbook (sovera1gn-n0des
-# ADR-0055), passed to it as variables by `just provision`. The taste lives
-# here; the machinery lives in s0u. A seat overrides it from
-# tag-user-<login>/config/s0u/overlay.yml, which rcm links in its place.
-#
-# Empty while s0u only reports what it finds (cutover step 1).
-{}

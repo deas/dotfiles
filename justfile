@@ -52,7 +52,9 @@ json-merge glob:
 # --- s0u: the home framework ------------------------------------------------
 # What this home does for itself (sovera1gn-n0des ADR-0055): the machinery is
 # the collection sovera1gn.us3rs (s0u), this repo holds only the pin below,
-# the overlay (config/s0u/overlay.yml) and the ansible-core declaration
+# the overlay (config/s0u/overlay.d, plus each seat's own fragment under
+# tag-user-<login>/, which s0u reads from ~/.config/s0u/overlay.d) and the
+# ansible-core declaration
 # (config/mise/conf.d/s0u.toml). The node framework never runs this recipe and
 # this recipe never runs the node's: their only seam is the seat manifest
 # ~/.config/s0n/seat.yml, absent on a machine no node manages.
@@ -79,9 +81,7 @@ provision *args:
   echo "provision: s0u {{s0u_ref}} from $repo"
   mise exec -- ansible-galaxy collection install --force -p "$ANSIBLE_COLLECTIONS_PATH" \
     "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
-  overlay="$HOME/.config/s0u/overlay.yml"
-  extra=(); [ -f "$overlay" ] && extra=(-e "@$overlay")
-  mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home "${extra[@]}" {{args}}
+  mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home {{args}}
 
 # --- nix: user-scoped packages -----------------------------------------------
 # The sibling of the mise tool set. The DECLARATION is config/nix/env: a flake

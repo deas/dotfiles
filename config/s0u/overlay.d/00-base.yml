@@ -1,0 +1,62 @@
+---
+# The base harness profile for every seat (sovera1gn-n0des ADR-0055), read by
+# s0u's home playbook from ~/.config/s0u/overlay.d. Fragments merge in name
+# order: dicts deep-merge, lists are replaced, so a seat's own fragment
+# (tag-user-<login>/config/s0u/overlay.d/50-<login>.yml) adds to this without
+# restating it.
+#
+# The machinery is s0u's: model and permissions are seeded only into a
+# settings.json that lacks them (a /model or an "always allow" stays), plugins
+# and MCP servers are reconciled by name, and nothing here is a secret.
+
+# Where no seat manifest decides (a laptop no node manages), run the harness.
+# On a node the manifest's features outrank this: `web` refuses it.
+harness: true
+
+claude_code:
+  model: claude-opus-4-8
+  permissions:
+    allow:
+      - Read
+      - Bash(make *)
+    ask: []
+    deny:
+      - Bash(rm -rf /*)
+
+  # Which declared servers to wire. A seat's fragment REPLACES this list.
+  # playwright is declared but not selected by default: its ~23 browser tools
+  # are the largest tool surface here, and cve-now's replies are large.
+  mcp: [context7, tavily]
+  mcp_servers:
+    # Host and port from the seat manifest's estate (`mcp_host`, `mcp_ports`);
+    # skipped with a warning where there is no manifest.
+    context7: {port: mcp-context7}
+    # A native user service on loopback (ADR-0041), only where the node runs it
+    # for this seat (`feature: playwright` in the manifest).
+    playwright: {host: 127.0.0.1, port: mcp-playwright, feature: playwright}
+    # The key stays in the delivered secret file; Claude Code reads it through
+    # a headersHelper when it connects, so it never lands in ~/.claude.json.
+    tavily: {url: "https://mcp.tavily.com/mcp/", bearer_secret: tavily.key}
+    # Keyless, and opt-in for the size of its replies.
+    cve-now: {url: "https://mcp.cve.now/mcp"}
+
+  # Claude Code plugins, keyed by marketplace (the key is upstream's
+  # marketplace name). `disabled:` is the tombstone: it disables and removes.
+  plugins:
+    # Matt Pocock's engineering skills; the plugin manifest is the curation.
+    mattpocock:
+      source: {source: github, repo: mattpocock/skills}
+      enabled: [mattpocock-skills]
+      disabled: []
+    # TypeSafe's System One skill. Unpinned, tracks the default branch.
+    typesafe-ai:
+      source: {source: github, repo: typesafe-ai/skills}
+      enabled: [typesafe]
+      disabled: []
+    # skill-creator, code-modernization and security-guidance. Claude Code knows
+    # this marketplace by default; declaring it keeps a fresh home independent
+    # of that. security-guidance's LLM hooks spend the seat's model quota.
+    claude-plugins-official:
+      source: {source: github, repo: anthropics/claude-plugins-official}
+      enabled: [skill-creator, code-modernization, security-guidance]
+      disabled: []

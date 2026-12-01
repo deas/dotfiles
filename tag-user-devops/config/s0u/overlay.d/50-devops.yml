@@ -1,0 +1,4 @@
+---
+# devops's harness, over the base profile (config/s0u/overlay.d/00-base.yml).
+claude_code:
+  mcp: [context7, tavily, cve-now]
