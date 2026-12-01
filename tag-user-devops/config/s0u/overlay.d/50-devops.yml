@@ -2,3 +2,9 @@
 # devops's harness, over the base profile (config/s0u/overlay.d/00-base.yml).
 claude_code:
   mcp: [context7, tavily, cve-now]
+
+# The ssh-agent at login (keychain) for the seat's own key, generated on the
+# node (ADR-0048).
+shell:
+  keychain:
+    keys: [id_ed25519]
