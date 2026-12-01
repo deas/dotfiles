@@ -37,8 +37,10 @@ The node and the home each have a door, and a fresh seat goes through both,
 the node's first:
 
 ```sh
-{{ us3rs_front_door_wrapper | replace(us3rs_home, '~') }} -e user_bootstrap=true   # the node's half: dotfiles, manifest, secrets
-just provision                                         # the home's half
+# the node's half: dotfiles, manifest, secrets
+{{ us3rs_front_door_wrapper | replace(us3rs_home, '~') }} -e user_bootstrap=true
+# the home's half
+just provision
 ```
 
 The first clones your dotfiles and links them (rcm), which is what brings
