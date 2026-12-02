@@ -2,8 +2,8 @@
 # The front door to this $HOME. Rendered by `just provision` from the dotfiles
 # (tag-node/config/s0u/front-door/Makefile.j2), so an edit here is overwritten:
 # change the template, or add your own targets to ~/Makefile.local.
-# `make` alone runs `just provision`; `make help` lists the rest. The story
-# behind it: ~/README.md.
+# `make` alone lists the targets; `make provision` runs `just provision`.
+# The story behind it: ~/README.md.
 
 # systemd --user needs a session bus; a `sudo -iu` login has none, so supply
 # the runtime dir when it is unset.
@@ -12,7 +12,7 @@ USER_SYSTEMCTL := XDG_RUNTIME_DIR=$${XDG_RUNTIME_DIR:-/run/user/$$(id -u)} syste
 SELF_PROVISION := {{ us3rs_front_door_wrapper }}
 {% endif %}
 
-.DEFAULT_GOAL := provision
+.DEFAULT_GOAL := help
 .PHONY: help provision upgrade services{{ ' bootstrap dotfiles skills' if us3rs_front_door_wrapper else '' }}{{ ' hermes-status' if us3rs_hm_outcome in ['running', 'skipped'] else '' }}
 
 provision: ## Reconcile this home: the s0u home playbook over your dotfiles
