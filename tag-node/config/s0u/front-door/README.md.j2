@@ -6,10 +6,10 @@
 # `{{ us3rs_user }}`: your home
 
 This home is reconciled **by you, without sudo**, from your dotfiles. One
-command does it, and `make` alone runs it:
+command does it, and `make provision` runs it:
 
 ```sh
-just provision   # or: make
+just provision   # or: make provision
 ```
 
 It installs the pinned home framework (s0u, `sovera1gn.us3rs`) and runs its
@@ -48,9 +48,9 @@ The wrapper clones your dotfiles and links them (rcm), writes the manifest and
 delivers your secrets, then hands over to `just provision`. `--no-home` stops it
 after the node's half, as does a scoped (`--tags`) or dry (`--check`) run. A
 wrapper planted before 2026-12-01 does not hand over: run `just provision`
-after it. From then on `make` is the verb; `make bootstrap` repeats this pass,
-and `make dotfiles` and `make skills` (the node's own skill) reach only the
-node's half.
+after it. From then on `make provision` is the verb (`make` alone lists the
+targets); `make bootstrap` repeats this pass, and `make dotfiles` and
+`make skills` (the node's own skill) reach only the node's half.
 {% endif %}
 
 ## Where things are declared
