@@ -39,6 +39,13 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P2] atuin: `d3-atuin-search` browses atuin history in fzf, all authors
+  by default, `--author` passed through to atuin @claude
+  - Works around atuinsh/atuin#3869: `atuin search -i` ignores `--author`.
+  - **Observable check (`node`, `devops` on h0):** `d3-atuin-search --help`
+    prints usage; `--author claude-code` lists only agent commands, the
+    default lists `devops` ones too; Enter prints the chosen command.
+
 ## Backlog
 
 - [ ] [P3] atuin: spike on MCP and thread capture for the agents
