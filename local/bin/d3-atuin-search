@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+d3-atuin-search — browse atuin shell history interactively in fzf, optionally
+filtered by author (you, or the agents recorded by `just atuin-agents`).
+
+atuin's own TUI (`atuin search -i`) ignores --author
+(https://github.com/atuinsh/atuin/issues/3869), so this runs the
+non-interactive search, which does filter, and hands the rows to fzf.
+
+Usage:
+  d3-atuin-search [--author <author>]...
+  d3-atuin-search [-h|--help]
+
+Options:
+  --author <author>  Only show commands by <author>. Passed to atuin as is:
+                     a literal name (devops, claude-code, opencode, omp, ...),
+                     $all-user (humans) or $all-agent (agents). Repeatable.
+                     Default: all authors.
+  -h, --help         Show this help.
+
+Newest entries are on top; the preview shows the full command and the
+directory it ran in. Enter prints the selected command on stdout; Esc exits
+without printing anything.
+
+Examples:
+  d3-atuin-search
+  d3-atuin-search --author '$all-agent'
+  d3-atuin-search --author claude-code --author opencode
+EOF
+}
+
+atuin_args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --author)
+      [ $# -ge 2 ] || { echo "d3-atuin-search: --author needs a value" >&2; exit 2; }
+      atuin_args+=(--author "$2"); shift 2 ;;
+    --author=*) atuin_args+=(--author "${1#--author=}"); shift ;;
+    *) echo "d3-atuin-search: unknown argument: $1 (try --help)" >&2; exit 2 ;;
+  esac
+done
+
+for tool in atuin fzf; do
+  command -v "$tool" >/dev/null || { echo "d3-atuin-search: $tool not found" >&2; exit 1; }
+done
+
+# One NUL-terminated record per entry, so multi-line commands (heredocs, commit
+# messages) stay one fzf row. Tab-separated: time, author, directory, command;
+# the command comes last so a tab inside it cannot shift the other fields.
+selected=$(
+  atuin search "${atuin_args[@]}" --print0 \
+    --format '{time}\t{author}\t{directory}\t{command}' |
+    fzf --read0 --tac --no-sort --delimiter '\t' --with-nth 1,2,4.. \
+      --preview 'printf "dir: %s\n\n%s\n" {3} {4..}' \
+      --preview-window down:5:wrap
+) || exit 0
+
+# Strip the first three fields; a multi-line command keeps all its lines.
+printf '%s\n' "${selected#*$'\t'*$'\t'*$'\t'}"
