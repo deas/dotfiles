@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# Why this exists: atuin's interactive search ignores --author
+# (https://github.com/atuinsh/atuin/issues/3869, seen on atuin 18.25.1), so
+# `atuin search -i --author '$all-agent'` still lists human commands. Once that
+# issue is fixed, `atuin search -i --author ...` does this job and this script
+# can go.
 set -euo pipefail
 
 usage() {
