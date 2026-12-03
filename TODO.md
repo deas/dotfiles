@@ -39,13 +39,6 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
-- [ ] [P2] atuin: `d3-atuin-search` browses atuin history in fzf, all authors
-  by default, `--author` passed through to atuin @claude
-  - Works around atuinsh/atuin#3869: `atuin search -i` ignores `--author`.
-  - **Observable check (`node`, `devops` on h0):** `d3-atuin-search --help`
-    prints usage; `--author claude-code` lists only agent commands, the
-    default lists `devops` ones too; Enter prints the chosen command.
-
 ## Backlog
 
 - [ ] [P3] atuin: spike on MCP and thread capture for the agents
@@ -224,6 +217,15 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] atuin: `d3-atuin-search` browses atuin history in fzf, all authors
+  by default, `--author` passed through to atuin (`731b21b`, `caf52dc`)
+  - Works around atuinsh/atuin#3869: `atuin search -i` ignores `--author`.
+    The script's header says so; drop it once the issue is fixed.
+  - Observed on `node` (h0, `devops`) 2026-12-02, driven in tmux: `--help`
+    prints usage; rows default 1320, `--author claude-code` 1265,
+    `--author=devops` 55; Enter printed `nvim Makefile`; a multi-line commit
+    command stayed one row and printed whole (NUL records); Esc prints nothing.
+    `desktop` not checked (untagged `local/bin`, needs `fzf` there).
 - [x] [P1] bash: atuin records interactive bash again; tirith disabled in the
   dotfiles (`947187c`, `73dce34`)
   - tirith enter mode accepts an empty line and runs the real command from its
