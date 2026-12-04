@@ -189,8 +189,10 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__.split("\n\n", 1)[1])
     ap.add_argument("input", nargs="?", help="WebVTT file (default: stdin)")
-    ap.add_argument("-o", "--output", nargs="?", const="", metavar="PATH",
-                    help="write to PATH; bare -o writes <input>.md (.jsonl with --json)")
+    dest = ap.add_mutually_exclusive_group()
+    dest.add_argument("-o", dest="beside", action="store_true",
+                      help="write next to the input, as <input>.md (.jsonl with --json)")
+    dest.add_argument("--output", metavar="PATH", help="write to PATH instead of stdout")
     ap.add_argument("--json", action="store_true", help="one JSON object per Turn instead of Markdown")
     ap.add_argument("--drop-backchannel", action="store_true",
                     help="drop Turns that are only a brief acknowledgement (Ja., Mhm, Okay)")
@@ -199,6 +201,8 @@ def main():
     ap.add_argument("--max-words", type=int, default=80, metavar="N",
                     help="break a Paragraph at the first sentence end after N words; 0 = never (default: 80)")
     args = ap.parse_args()
+    if args.beside and not args.input:
+        ap.error("-o needs an input file to name the output after")
 
     if args.input:
         path = Path(args.input)
@@ -208,24 +212,20 @@ def main():
             if len(sys.argv) == 1:
                 ap.print_help()
                 sys.exit(0)
-            ap.error("no input file, and stdin is a terminal"
-                     + (f" (-o took {args.output!r} as the output path; put the input file before -o)"
-                        if args.output else ""))
+            ap.error("no input file, and stdin is a terminal")
         path, source = None, sys.stdin.read()
     cues = parse(source)
     ts = turns(cues, args.pause, args.drop_backchannel)
     out = (jsonl(ts, args.pause, args.max_words) if args.json
            else markdown(ts, cues, path.name if path else None, args.pause, args.max_words))
 
-    if args.output is None:
+    if args.beside:
+        target = path.with_suffix(".jsonl" if args.json else ".md")
+    elif args.output:
+        target = Path(args.output)
+    else:
         sys.stdout.write(out)
         return
-    if args.output == "":
-        if not path:
-            ap.error("bare -o needs an input file to name the output after")
-        target = path.with_suffix(".jsonl" if args.json else ".md")
-    else:
-        target = Path(args.output)
     if target.suffix.lower() == ".vtt" or (path and target.resolve() == path.resolve()):
         ap.error(f"refusing to write output over a transcript: {target}")
     target.write_text(out, encoding="utf-8")
