@@ -51,6 +51,10 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
+  through verbatim — Teams masks profanity as `*******`, which renders as
+  stray bold/rules. **Needs a human decision:** escape (lossy for LLMs
+  reading raw text) or leave as is.
 - [ ] [P3] atuin: spike on MCP and thread capture for the agents
   - **MCP** (`atuin mcp`, read-only history/output/thread search): setup
     writes `~/.claude.json`, `~/.omp/agent/mcp.json`, but for opencode it

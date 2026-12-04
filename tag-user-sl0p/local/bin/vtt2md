@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""vtt2md - turn a WebVTT call Transcript into speaker-labelled Markdown.
+
+Consecutive Cues by one Speaker become a Turn, headed `**Speaker** [hh:mm:ss]`.
+Wrapped lines are joined, tags stripped, HTML entities decoded; the wording is
+otherwise left alone. A Turn breaks into Paragraphs at pauses of --pause
+seconds or more, and at the first sentence end after --max-words words.
+Terms: see CONTEXT.md in the dotfiles repo.
+
+Speakers come from <v Name> tags; failing those, from a `Name: ` prefix if
+every Cue has one. Without Speakers, each pause-separated block is its own
+Turn, headed by its timestamp alone.
+"""
+
+import argparse
+import html
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+BACKCHANNEL_WORDS = {
+    "ja", "genau", "okay", "ok", "mhm", "hm", "so", "gut", "richtig",
+    "yes", "yeah", "right", "sure",
+}
+BACKCHANNEL_MAX_WORDS = 3
+
+TIMING = re.compile(r"^((?:\d+:)?\d{1,2}:\d{2}\.\d{3})\s+-->\s+((?:\d+:)?\d{1,2}:\d{2}\.\d{3})")
+VOICE = re.compile(r"<v(?:\.[^\s>]*)?\s+([^>]*)>")
+TAG = re.compile(r"<[^>]*>")
+PREFIX = re.compile(r"^([^:]{1,40}):\s+(.*)$", re.S)
+SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
+
+
+@dataclass
+class Cue:
+    start: float
+    end: float
+    text: str
+    speaker: str | None = None
+
+
+@dataclass
+class Turn:
+    speaker: str | None
+    cues: list[Cue] = field(default_factory=list)
+
+    @property
+    def start(self):
+        return self.cues[0].start
+
+    @property
+    def end(self):
+        return max(c.end for c in self.cues)
+
+    @property
+    def text(self):
+        return " ".join(c.text for c in self.cues)
+
+
+def seconds(stamp):
+    parts = [float(p) for p in stamp.split(":")]
+    while len(parts) < 3:
+        parts.insert(0, 0.0)
+    h, m, s = parts
+    return h * 3600 + m * 60 + s
+
+
+def clock(secs):
+    secs = int(secs)
+    return f"{secs // 3600:02d}:{secs % 3600 // 60:02d}:{secs % 60:02d}"
+
+
+def clean(text):
+    text = html.unescape(TAG.sub("", text))
+    return " ".join(text.split())
+
+
+def parse(source):
+    """Return the Transcript's Cues, ordered by start time."""
+    cues = []
+    voiced = False
+    for block in re.split(r"\n\s*\n", source.lstrip("﻿").replace("\r\n", "\n")):
+        lines = block.strip("\n").split("\n")
+        for i, line in enumerate(lines):
+            timing = TIMING.match(line.strip())
+            if timing:
+                break
+        else:
+            continue  # header, NOTE, STYLE, REGION
+        raw = "\n".join(lines[i + 1:])
+        voice = VOICE.search(raw)
+        speaker = clean(voice.group(1)) if voice else None
+        voiced = voiced or voice is not None
+        text = clean(raw)
+        if text:
+            cues.append(Cue(seconds(timing.group(1)), seconds(timing.group(2)), text, speaker))
+    if not voiced and cues and all(PREFIX.match(c.text) for c in cues):
+        for c in cues:
+            name, rest = PREFIX.match(c.text).groups()
+            c.speaker, c.text = name.strip(), rest
+    cues.sort(key=lambda c: c.start)
+    return cues
+
+
+def is_backchannel(turn):
+    words = re.findall(r"\w+", turn.text.lower())
+    return 0 < len(words) <= BACKCHANNEL_MAX_WORDS and all(w in BACKCHANNEL_WORDS for w in words)
+
+
+def turns(cues, pause, drop_backchannel):
+    """Group Cues into Turns; with no Speakers, a pause also ends a Turn."""
+    out = []
+    for c in cues:
+        last = out[-1] if out else None
+        if last and last.speaker == c.speaker and (c.speaker or c.start - last.end < pause):
+            last.cues.append(c)
+        else:
+            out.append(Turn(c.speaker, [c]))
+    if drop_backchannel:
+        kept = []
+        for t in out:
+            if t.speaker and is_backchannel(t):
+                continue
+            if kept and kept[-1].speaker == t.speaker:
+                kept[-1].cues.extend(t.cues)  # rejoin a Turn the Backchannel interrupted
+            else:
+                kept.append(t)
+        out = kept
+    return out
+
+
+def split_long(text, max_words):
+    if not max_words:
+        return [text]
+    paras, current, count = [], [], 0
+    for sentence in SENTENCE_END.split(text):
+        current.append(sentence)
+        count += len(sentence.split())
+        if count >= max_words:
+            paras.append(" ".join(current))
+            current, count = [], 0
+    if current:
+        paras.append(" ".join(current))
+    return paras
+
+
+def paragraphs(turn, pause, max_words):
+    groups = [[turn.cues[0]]]
+    for prev, c in zip(turn.cues, turn.cues[1:]):
+        if c.start - prev.end >= pause:
+            groups.append([c])
+        else:
+            groups[-1].append(c)
+    return [p for g in groups for p in split_long(" ".join(c.text for c in g), max_words)]
+
+
+def yaml_scalar(value):
+    return value if re.fullmatch(r"[\w .()\-]+", value) and value.strip() == value else json.dumps(value, ensure_ascii=False)
+
+
+def markdown(ts, cues, name, pause, max_words):
+    speakers = list(dict.fromkeys(c.speaker for c in cues if c.speaker))
+    head = ["---"]
+    if name:
+        head.append(f"source: {yaml_scalar(name)}")
+    head.append(f"duration: {clock(max((c.end for c in cues), default=0))}")
+    if speakers:
+        head.append("speakers: [" + ", ".join(yaml_scalar(s) for s in speakers) + "]")
+    head.append("---")
+    body = []
+    for t in ts:
+        label = f"**{t.speaker}** [{clock(t.start)}]" if t.speaker else f"[{clock(t.start)}]"
+        body.append(label + "\n" + "\n\n".join(paragraphs(t, pause, max_words)))
+    return "\n".join(head) + "\n\n" + "\n\n".join(body) + "\n"
+
+
+def jsonl(ts, pause, max_words):
+    return "".join(
+        json.dumps({"speaker": t.speaker, "start": clock(t.start), "end": clock(t.end),
+                    "text": "\n\n".join(paragraphs(t, pause, max_words))}, ensure_ascii=False) + "\n"
+        for t in ts
+    )
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 epilog=__doc__.split("\n\n", 1)[1])
+    ap.add_argument("input", nargs="?", help="WebVTT file (default: stdin)")
+    ap.add_argument("-o", "--output", nargs="?", const="", metavar="PATH",
+                    help="write to PATH; bare -o writes <input>.md (.jsonl with --json)")
+    ap.add_argument("--json", action="store_true", help="one JSON object per Turn instead of Markdown")
+    ap.add_argument("--drop-backchannel", action="store_true",
+                    help="drop Turns that are only a brief acknowledgement (Ja., Mhm, Okay)")
+    ap.add_argument("--pause", type=float, default=5.0, metavar="SECONDS",
+                    help="a pause this long starts a new Paragraph (default: 5)")
+    ap.add_argument("--max-words", type=int, default=80, metavar="N",
+                    help="break a Paragraph at the first sentence end after N words; 0 = never (default: 80)")
+    args = ap.parse_args()
+
+    if args.input:
+        path = Path(args.input)
+        source = path.read_text(encoding="utf-8-sig")
+    else:
+        path, source = None, sys.stdin.read()
+    cues = parse(source)
+    ts = turns(cues, args.pause, args.drop_backchannel)
+    out = (jsonl(ts, args.pause, args.max_words) if args.json
+           else markdown(ts, cues, path.name if path else None, args.pause, args.max_words))
+
+    if args.output is None:
+        sys.stdout.write(out)
+        return
+    if args.output == "":
+        if not path:
+            ap.error("bare -o needs an input file to name the output after")
+        target = path.with_suffix(".jsonl" if args.json else ".md")
+    else:
+        target = Path(args.output)
+    target.write_text(out, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

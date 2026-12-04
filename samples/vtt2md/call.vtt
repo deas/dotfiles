@@ -1,0 +1,37 @@
+WEBVTT
+
+NOTE Synthetic Teams-style fixture for vtt2md. Not a real call.
+
+0000-fixture/1-0
+00:00:01.000 --> 00:00:04.000
+<v Anna Beispiel>Schön, dass ihr da seid. Heute geht
+es um die Migration.</v>
+
+0000-fixture/1-1
+00:00:04.000 --> 00:00:06.500
+<v Anna Beispiel>Jürgen, magst du anfangen?</v>
+
+0000-fixture/2-0
+00:00:07.000 --> 00:00:09.000
+<v J&#252;rgen M&#252;ller>Gern. Der Stand ist: die Daten
+liegen &amp; warten.</v>
+
+0000-fixture/3-0
+00:00:09.200 --> 00:00:09.600
+<v Anna Beispiel>Mhm.</v>
+
+0000-fixture/2-1
+00:00:09.800 --> 00:00:12.000
+<v J&#252;rgen M&#252;ller>Wir brauchen noch das Mapping.</v>
+
+0000-fixture/2-2
+00:00:20.000 --> 00:00:22.000
+<v J&#252;rgen M&#252;ller>Anderes Thema: das Budget.</v>
+
+0000-fixture/4-0
+00:00:23.000 --> 00:00:40.000
+<v Anna Beispiel>Zum Budget habe ich eine längere Anmerkung, die bewusst über achtzig Wörter geht, damit der Absatz an einem Satzende geteilt wird. Wir haben im letzten Quartal deutlich mehr ausgegeben als geplant, vor allem für Lizenzen und für externe Beratung. Das war teilweise begründet, weil die Migration früher begonnen hat. Trotzdem sollten wir die Posten einzeln durchgehen und prüfen, welche davon wiederkehrend sind und welche einmalig waren. Danach können wir entscheiden, ob wir den Rahmen erhöhen oder an anderer Stelle sparen. Ich schlage vor, dass wir das nächste Woche in Ruhe machen. Passt das allen?</v>
+
+0000-fixture/5-0
+00:00:41.000 --> 00:00:41.500
+<v J&#252;rgen M&#252;ller>Ja, genau.</v>
