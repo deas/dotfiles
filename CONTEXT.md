@@ -24,7 +24,7 @@ A maximal run of consecutive Cues by the same Speaker — one person talking unt
 _Avoid_: utterance, block, message
 
 **Paragraph**:
-A part of a Turn separated from the next by a pause of at least the pause threshold; it carries no Speaker label of its own.
+A part of a Turn, ended by a long pause or, once it has grown long, by the next sentence end; it carries no Speaker label of its own.
 _Avoid_: chunk, section
 
 **Backchannel**:
