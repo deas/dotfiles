@@ -204,6 +204,10 @@ def main():
         path = Path(args.input)
         source = path.read_text(encoding="utf-8-sig")
     else:
+        if sys.stdin.isatty():
+            ap.error("no input file, and stdin is a terminal"
+                     + (f" (-o took {args.output!r} as the output path; put the input file before -o)"
+                        if args.output else ""))
         path, source = None, sys.stdin.read()
     cues = parse(source)
     ts = turns(cues, args.pause, args.drop_backchannel)
@@ -219,6 +223,8 @@ def main():
         target = path.with_suffix(".jsonl" if args.json else ".md")
     else:
         target = Path(args.output)
+    if target.suffix.lower() == ".vtt" or (path and target.resolve() == path.resolve()):
+        ap.error(f"refusing to write output over a transcript: {target}")
     target.write_text(out, encoding="utf-8")
 
 
