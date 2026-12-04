@@ -39,6 +39,16 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P2] transcripts: `vtt2md` turns a WebVTT call transcript into
+  speaker-labelled Markdown (or JSONL) for reading and LLM post-processing @claude
+  - Glossary in `CONTEXT.md` (Transcript, Cue, Speaker, Turn, Paragraph,
+    Backchannel). Stdlib Python, no uv; `tag-user-sl0p/local/bin/vtt2md`.
+  - **Observable check (`desktop`, `sl0p` on batman):** on
+    `samples/vtt2md/call.vtt` the output equals `samples/vtt2md/call.md` (and
+    `call.drop.md` with `--drop-backchannel`); on a real Teams call it shows no
+    `&#`, no wrapped line inside a Paragraph, and fewer Turns with
+    `--drop-backchannel`; `--json` lines parse with `jq`.
+
 ## Backlog
 
 - [ ] [P3] atuin: spike on MCP and thread capture for the agents
