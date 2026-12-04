@@ -42,8 +42,9 @@ that same `*.md` rule and is never linked.
 - [ ] [P2] transcripts: `vtt2md` turns a WebVTT call transcript into
   speaker-labelled Markdown (or JSONL) for reading and LLM post-processing @claude
   - Glossary in `CONTEXT.md` (Transcript, Cue, Speaker, Turn, Paragraph,
-    Backchannel). Stdlib Python, no uv; `tag-user-sl0p/local/bin/vtt2md`.
-  - **Observable check (`desktop`, `sl0p` on batman):** on
+    Backchannel). Stdlib Python, no uv; untagged `local/bin/vtt2md`, so every
+    profile and account gets it — needs only `python3` (pacman, assumed).
+  - **Observable check (`desktop` and `node`):** on
     `samples/vtt2md/call.vtt` the output equals `samples/vtt2md/call.md` (and
     `call.drop.md` with `--drop-backchannel`); on a real Teams call it shows no
     `&#`, no wrapped line inside a Paragraph, and fewer Turns with
