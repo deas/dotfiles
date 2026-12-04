@@ -39,8 +39,23 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P2] transcripts: `vtt2md` turns a WebVTT call transcript into
+  speaker-labelled Markdown (or JSONL) for reading and LLM post-processing @claude
+  - Glossary in `CONTEXT.md` (Transcript, Cue, Speaker, Turn, Paragraph,
+    Backchannel). Stdlib Python, no uv; untagged `local/bin/vtt2md`, so every
+    profile and account gets it — needs only `python3` (pacman, assumed).
+  - **Observable check (`desktop` and `node`):** on
+    `samples/vtt2md/call.vtt` the output equals `samples/vtt2md/call.md` (and
+    `call.drop.md` with `--drop-backchannel`); on a real Teams call it shows no
+    `&#`, no wrapped line inside a Paragraph, and fewer Turns with
+    `--drop-backchannel`; `--json` lines parse with `jq`.
+
 ## Backlog
 
+- [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
+  through verbatim — Teams masks profanity as `*******`, which renders as
+  stray bold/rules. **Needs a human decision:** escape (lossy for LLMs
+  reading raw text) or leave as is.
 - [ ] [P3] atuin: spike on MCP and thread capture for the agents
   - **MCP** (`atuin mcp`, read-only history/output/thread search): setup
     writes `~/.claude.json`, `~/.omp/agent/mcp.json`, but for opencode it
