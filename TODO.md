@@ -39,17 +39,6 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
-- [ ] [P2] transcripts: `vtt2md` turns a WebVTT call transcript into
-  speaker-labelled Markdown (or JSONL) for reading and LLM post-processing @claude
-  - Glossary in `CONTEXT.md` (Transcript, Cue, Speaker, Turn, Paragraph,
-    Backchannel). Stdlib Python, no uv; untagged `local/bin/vtt2md`, so every
-    profile and account gets it — needs only `python3` (pacman, assumed).
-  - **Observable check (`desktop` and `node`):** on
-    `samples/vtt2md/call.vtt` the output equals `samples/vtt2md/call.md` (and
-    `call.drop.md` with `--drop-backchannel`); on a real Teams call it shows no
-    `&#`, no wrapped line inside a Paragraph, and fewer Turns with
-    `--drop-backchannel`; `--json` lines parse with `jq`.
-
 ## Backlog
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
@@ -232,6 +221,18 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] transcripts: `vtt2md` turns a WebVTT call transcript into
+  speaker-labelled Markdown (or JSONL) for reading and LLM post-processing
+  (merge `7e2ead2`)
+  - Glossary in `CONTEXT.md` (Transcript, Cue, Speaker, Turn, Paragraph,
+    Backchannel). Stdlib Python, untagged `local/bin/vtt2md`; fixture in
+    `samples/vtt2md/`.
+  - Observed on `desktop` (batman, `sl0p`) 2026-12-04: fixture output equals
+    `call.md` / `call.drop.md`; on a real 1h45m Teams call no `&#`, no wrapped
+    line inside a Paragraph, 670 Turns → 517 with `--drop-backchannel`, 670
+    `--json` lines parse with `jq`; bare run prints help; `-o`/`--output`
+    refuse to write over a `.vtt`. `lsrc` with `RCM_PROFILE=node` links it.
+    `node` runtime check skipped by decision.
 - [x] [P2] atuin: `d3-atuin-search` browses atuin history in fzf, all authors
   by default, `--author` passed through to atuin (`731b21b`, `caf52dc`)
   - Works around atuinsh/atuin#3869: `atuin search -i` ignores `--author`.
