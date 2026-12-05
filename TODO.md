@@ -39,7 +39,52 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P2] mise: `path-dupes` reports Commands with more than one Provider
+  on `PATH` (mise, pacman, nix, Unmanaged) and suggests which copy to drop @claude
+  - Glossary in `CONTEXT.md` (Command, Provider, Unmanaged, Duplicate, Winner,
+    Shadowed, Accepted, Dependency). Untagged `local/bin/path-dupes`, stdlib
+    Python; Accepted Duplicates in `config/path-dupes/accepted.d/*.toml`,
+    layered by tag. Report only — it never removes anything.
+  - **Observable check:** `just rcm-sync`; on `node` (this machine),
+    `path-dupes` lists at least `uv` (mise / Unmanaged `/usr/local/bin` /
+    pacman), `node` (mise / pacman `nodejs`, Dependency) and `claude` (two
+    mise Providers) and exits 1; `gh` shows as Accepted; `--json` parses with
+    `jq`; `git status` clean apart from the change. `desktop` still to be run.
+  - Observed on `node` (`sl0p`) 2026-12-05: 13 Duplicates, 7 Accepted
+    (`gh`; python ×5 and `node` from tag-node), exit 1, 0.8 s; `--json`
+    parses; a wrong `winner` is re-flagged, a bad entry warns on stderr.
+    30 shims of inactive mise tools (java, opentofu, yq) fall through to
+    the system copy, so they are listed once, not as Duplicates.
+    `RCM_PROFILE=desktop lsrc` links the tool and `base.toml`; not run there.
+
 ## Backlog
+
+- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
+  Accepted table for a Duplicate, `winner` filled from what wins now and
+  `reason = "TODO"`; it prints only, never writes a file
+  - **Observable check:** `path-dupes --accept node` prints a table that,
+    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
+    is not a Duplicate exits non-zero with a message.
+
+- [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
+  on PATH in order, its Provider, the Winner, and the suggested fix — even when
+  the Command is not a Duplicate (idea from pathlint's `trace`)
+  - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
+    pacman in PATH order; `trace` on a single-Provider Command shows it alone;
+    an unknown Command exits non-zero.
+- [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
+  (same real dir twice) and writable-by-others directories (idea from
+  pathlint's `lint`)
+  - **Observable check:** with a PATH holding a missing dir, a dir listed
+    twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
+    `node` reports what it finds, or nothing.
+
+- [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
+  **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
+  2026-06-27) and pacman `uv`; `npm -g @anthropic-ai/claude-code` inside mise
+  node shadows the declared `npm:` tool; pacman `npm`, `python-pip`, `cloc`
+  (nix wins); pip `--user` leftovers in `~/.local/bin` (`f2py`,
+  `numpy-config`, `cffi-gen-src`); stale mise installs (java, opentofu, yq).
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
   through verbatim — Teams masks profanity as `*******`, which renders as
