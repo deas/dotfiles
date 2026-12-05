@@ -39,44 +39,6 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
-- [ ] [P2] mise: `path-dupes` reports Commands with more than one Provider
-  on `PATH` (mise, pacman, nix, Unmanaged) and suggests which copy to drop @claude
-  - Glossary in `CONTEXT.md` (Command, Provider, Unmanaged, Duplicate, Winner,
-    Shadowed, Accepted, Dependency). Untagged `local/bin/path-dupes`, stdlib
-    Python; Accepted Duplicates in `config/path-dupes/accepted.d/*.toml`,
-    layered by tag. Report only — it never removes anything.
-  - **Observable check:** `just rcm-sync`; on `node` (this machine),
-    `path-dupes` lists at least `uv` (mise / Unmanaged `/usr/local/bin` /
-    pacman), `node` (mise / pacman `nodejs`, Dependency) and `claude` (two
-    mise Providers) and exits 1; `gh` shows as Accepted; `--json` parses with
-    `jq`; `git status` clean apart from the change. `desktop` still to be run.
-  - Observed on `node` (`sl0p`) 2026-12-05: 13 Duplicates, 7 Accepted
-    (`gh`; python ×5 and `node` from tag-node), exit 1, 0.8 s; `--json`
-    parses; a wrong `winner` is re-flagged, a bad entry warns on stderr.
-    30 shims of inactive mise tools (java, opentofu, yq) fall through to
-    the system copy, so they are listed once, not as Duplicates.
-    `RCM_PROFILE=desktop lsrc` links the tool and `base.toml`; not run there.
-
-- [ ] [P2] mise: `path-dupes` names Bare installs (`pip --user`, `uv tool`,
-  pipx, uv's own Pythons) as their own Providers, and lists every Bare install
-  on PATH once, flagging broken ones @claude
-  - Decided 2026-12-05: Bare is a Provider kind, not a note on Unmanaged;
-    open Bare installs do not change the exit code; Python installers only
-    (cargo/go/gem/npm outside mise go to Backlog).
-  - **Observable check (`node`, `sl0p`):** `f2py`, `numpy-config` and
-    `cffi-gen-src` show as `pip` Providers, not Unmanaged; the Bare footer
-    lists `oletools` as broken (python 3.13.16 is gone) with a mise `pipx:`
-    suggestion, and `python3.11` as a uv Python; `--json` carries them; exit
-    code unchanged (1, from the open Duplicates).
-  - Observed on `node` (`sl0p`) 2026-12-05: `f2py`/`numpy-config` show as
-    pip numpy, `cffi-gen-src` as pip cffi; footer lists 6 Bare installs,
-    4 broken (oletools, msoffcrypto-tool, pcodedmp, cffi: python 3.13.16
-    gone), oletools with `pipx:oletools` + a `pip uninstall` through the
-    surviving 3.13.18 (`pip show oletools` there finds it); `python3.11` as
-    uv python 3.11.15; `--json` has `.bare`; exit 1 as before. uv tool and
-    pipx detection checked with fake installs via `UV_TOOL_DIR`/`PIPX_HOME`
-    (none are installed for real). `desktop` not run.
-
 ## Backlog
 
 - [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
@@ -305,6 +267,44 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] mise: `path-dupes` names Bare installs (`pip --user`, `uv tool`,
+  pipx, uv's own Pythons) as their own Providers, and lists every Bare install
+  on PATH once, flagging broken ones (merge `25c804d`)
+  - Decided 2026-12-05: Bare is a Provider kind, not a note on Unmanaged;
+    open Bare installs do not change the exit code; Python installers only
+    (cargo/go/gem/npm outside mise go to Backlog).
+  - **Observable check (`node`, `sl0p`):** `f2py`, `numpy-config` and
+    `cffi-gen-src` show as `pip` Providers, not Unmanaged; the Bare footer
+    lists `oletools` as broken (python 3.13.16 is gone) with a mise `pipx:`
+    suggestion, and `python3.11` as a uv Python; `--json` carries them; exit
+    code unchanged (1, from the open Duplicates).
+  - Observed on `node` (`sl0p`) 2026-12-05: `f2py`/`numpy-config` show as
+    pip numpy, `cffi-gen-src` as pip cffi; footer lists 6 Bare installs,
+    4 broken (oletools, msoffcrypto-tool, pcodedmp, cffi: python 3.13.16
+    gone), oletools with `pipx:oletools` + a `pip uninstall` through the
+    surviving 3.13.18 (`pip show oletools` there finds it); `python3.11` as
+    uv python 3.11.15; `--json` has `.bare`; exit 1 as before. uv tool and
+    pipx detection checked with fake installs via `UV_TOOL_DIR`/`PIPX_HOME`
+    (none are installed for real). `desktop` check skipped by decision.
+- [x] [P2] mise: `path-dupes` reports Commands with more than one Provider
+  on `PATH` (mise, pacman, nix, Unmanaged) and suggests which copy to drop
+  (merge `5f7ed9f`)
+  - Glossary in `CONTEXT.md` (Command, Provider, Unmanaged, Duplicate, Winner,
+    Shadowed, Accepted, Dependency). Untagged `local/bin/path-dupes`, stdlib
+    Python; Accepted Duplicates in `config/path-dupes/accepted.d/*.toml`,
+    layered by tag. Report only — it never removes anything.
+  - **Observable check:** `just rcm-sync`; on `node` (this machine),
+    `path-dupes` lists at least `uv` (mise / Unmanaged `/usr/local/bin` /
+    pacman), `node` (mise / pacman `nodejs`, Dependency) and `claude` (two
+    mise Providers) and exits 1; `gh` shows as Accepted; `--json` parses with
+    `jq`; `git status` clean apart from the change. `desktop` still to be run.
+  - Observed on `node` (`sl0p`) 2026-12-05: 13 Duplicates, 7 Accepted
+    (`gh`; python ×5 and `node` from tag-node), exit 1, 0.8 s; `--json`
+    parses; a wrong `winner` is re-flagged, a bad entry warns on stderr.
+    30 shims of inactive mise tools (java, opentofu, yq) fall through to
+    the system copy, so they are listed once, not as Duplicates.
+    `RCM_PROFILE=desktop lsrc` links the tool and `base.toml`; not run there.
+    `desktop` check skipped by decision (closed 2026-12-05).
 - [x] [P2] transcripts: `vtt2md` turns a WebVTT call transcript into
   speaker-labelled Markdown (or JSONL) for reading and LLM post-processing
   (merge `7e2ead2`)
