@@ -109,6 +109,21 @@ that same `*.md` rule and is never linked.
   node shadows the declared `npm:` tool; pacman `npm`, `python-pip`, `cloc`
   (nix wins); pip `--user` leftovers in `~/.local/bin` (`f2py`,
   `numpy-config`, `cffi-gen-src`); stale mise installs (java, opentofu, yq).
+  - Bare installs (`path-dupes` footer, 2026-12-05): all `pip --user` under
+    mise python 3.13, in `~/.local/lib/python3.13/site-packages`.
+    **Broken** (shebang points at the pruned 3.13.16, `olevba` exits 126):
+    oletools (15 scripts: `olevba`, `mraptor`, `oleid`, …) → declare
+    `pipx:oletools` in `tag-user-sl0p/config/mise/conf.d/user.toml`;
+    msoffcrypto-tool and pcodedmp came in as its dependencies — declare
+    `pipx:msoffcrypto-tool` too if its CLI is used directly; cffi.
+    Libraries, not tools: numpy, pandas, openpyxl, cryptography and their
+    dependencies → project venvs or uv scripts. Uninstall all through the
+    surviving 3.13.18 (`…/python/3.13.18/bin/python3.13 -m pip uninstall`),
+    then `~/.local/lib/python3.13` should be empty.
+  - uv's own Pythons in `~/.local/share/uv/python` (3.11, 3.12, 3.14) and
+    `~/.local/bin/python3.11` → `uv python uninstall`; consider
+    `python-preference = "only-system"` in `uv.toml` so uv uses mise's.
+  - Prevent recurrence: `PIP_REQUIRE_VIRTUALENV=true`.
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
   through verbatim — Teams masks profanity as `*******`, which renders as
