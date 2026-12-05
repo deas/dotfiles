@@ -11,7 +11,10 @@ Terms
   Command     an executable name as the shell resolves it: node, uv, claude.
   Provider    where one copy comes from: a mise tool (an `npm -g` install
               inside mise's node counts as its own), a pacman package, the
-              nix profile, or an Unmanaged file.
+              nix profile, a Bare install, or an Unmanaged file.
+  Bare        installed by a language package manager outside mise:
+              `pip --user` (or `sudo pip` into /usr/local), `uv tool`, pipx,
+              or a Python uv downloaded. Fix: declare it in mise, uninstall.
   Unmanaged   a file on PATH no package manager owns (/usr/local/bin/uv,
               scripts in ~/.local/bin).
   Duplicate   a Command with two or more Providers.
@@ -29,6 +32,8 @@ Reading the report
   Commands with identical Providers share one entry (python, python3, …).
   mise shims whose tool is not active fall through to the next copy, so they
   are listed once at the end rather than as Duplicates.
+  Every Bare install on PATH is listed once at the end, Duplicate or not;
+  `broken` means its script's interpreter no longer exists.
 
 Accepting a Duplicate
   TOML files in ~/.config/path-dupes/accepted.d/*.toml (rcm links one per
@@ -36,7 +41,8 @@ Accepting a Duplicate
 
     [gh]
     winner = "unmanaged"   # the Provider kind expected to win:
-                           # mise | nix | pacman | system | unmanaged
+                           # mise | nix | pacman | pip | pipx | uv
+                           # | system | unmanaged
     reason = "~/.local/bin/gh wraps /usr/bin/gh"
 
     [python]
@@ -44,7 +50,8 @@ Accepting a Duplicate
     winner = "mise"
     reason = "mise python is the toolchain; pacman python is a Dependency"
 
-Exit status: 0 when every Duplicate is Accepted, 1 when any is not.
+Exit status: 0 when every Duplicate is Accepted, 1 when any is not. Bare
+installs alone do not change it.
 """
 
 import argparse
@@ -67,7 +74,14 @@ CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 ACCEPTED_DIR = CONFIG_HOME / "path-dupes" / "accepted.d"
 NODE_BUNDLED = {"npm", "corepack"}
 SYSTEM_DIRS = {"/usr/bin", "/usr/sbin", "/bin", "/sbin"}
-KINDS = ("mise", "nix", "pacman", "system", "unmanaged")
+KINDS = ("mise", "nix", "pacman", "pip", "pipx", "uv", "system", "unmanaged")
+BARE_KINDS = ("pip", "pipx", "uv")
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+UV_TOOLS = os.path.realpath(os.environ.get("UV_TOOL_DIR") or DATA_HOME / "uv/tools")
+UV_PYTHONS = os.path.realpath(os.environ.get("UV_PYTHON_INSTALL_DIR") or DATA_HOME / "uv/python")
+PIPX_VENVS = [os.path.realpath(Path(d) / "venvs") for d in
+              filter(None, [os.environ.get("PIPX_HOME"), DATA_HOME / "pipx", HOME / ".local/pipx"])]
+PIP_SITES = ("~/.local/lib/python3*/site-packages", "/usr/local/lib/python3*/site-packages")
 NIX_STORE = re.compile(r"^/nix/store/[0-9a-z]{32}-([^/]+)")
 NPM_GLOBAL = re.compile(r"/lib/node_modules/((?:@[^/]+/)?[^/]+)/")
 
@@ -86,6 +100,10 @@ class Provider:
     npm_global: str | None = None       # mise: package installed by `npm -g`
     required_by: list = field(default_factory=list)  # pacman
     explicit: bool | None = None        # pacman
+    requested: bool | None = None       # pip: installed by name, not as a dependency
+    interpreter: str | None = None      # pip: the script's shebang interpreter
+    broken: bool = False                # Bare: that interpreter no longer exists
+    record: str | None = None           # pip: the package's dist-info directory
     paths: list = field(default_factory=list)
 
     @property
@@ -107,6 +125,18 @@ class Provider:
             if self.required_by:
                 return f"Dependency of {len(self.required_by)} package(s)"
             return "explicitly installed" if self.explicit else "orphaned dependency"
+        if self.kind == "pip":
+            bits = [f"pip --user, {tilde(self.interpreter or '?')}"]
+            if self.broken:
+                bits.append("BROKEN: interpreter gone")
+            if self.requested is False:
+                bits.append("dependency, not a tool")
+            return "; ".join(bits)
+        if self.kind == "pipx":
+            return "pipx venv" + ("; BROKEN: interpreter gone" if self.broken else "")
+        if self.kind == "uv":
+            return ("uv-downloaded Python" if self.name.startswith("python ") else "uv tool") + \
+                ("; BROKEN: interpreter gone" if self.broken else "")
         if self.kind == "unmanaged":
             try:
                 return "modified " + time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(self.paths[0])))
@@ -119,7 +149,8 @@ class Provider:
             "kind": self.kind, "name": self.name, "version": self.version,
             "declared_in": self.declared_in, "npm_global": self.npm_global,
             "required_by": self.required_by, "explicit": self.explicit,
-            "paths": self.paths,
+            "requested": self.requested, "interpreter": self.interpreter,
+            "broken": self.broken, "record": self.record, "paths": self.paths,
         }
 
 
@@ -206,10 +237,136 @@ def pacman_info(pkgs):
     return info
 
 
+# --- Bare installs ----------------------------------------------------------
+
+def shebang(path):
+    try:
+        with open(path, "rb") as f:
+            line = f.readline(512)
+    except OSError:
+        return None
+    if not line.startswith(b"#!"):
+        return None
+    parts = line[2:].decode(errors="replace").split()
+    if not parts:
+        return None
+    if os.path.basename(parts[0]) == "env" and len(parts) > 1:
+        return None  # resolved through PATH, cannot go stale on its own
+    return parts[0]
+
+
+def pip_records():
+    """Script path -> (package, version, requested, dist-info dir), from pip RECORDs."""
+    import glob
+    scripts = {}
+    for pattern in PIP_SITES:
+        for site in glob.glob(os.path.expanduser(pattern)):
+            for di in glob.glob(os.path.join(site, "*.dist-info")):
+                try:
+                    with open(os.path.join(di, "RECORD")) as f:
+                        rows = [line.split(",", 1)[0] for line in f]
+                    meta = open(os.path.join(di, "METADATA"), errors="replace").read(4096)
+                except OSError:
+                    continue
+                name = re.search(r"^Name: (.+)$", meta, re.M)
+                version = re.search(r"^Version: (.+)$", meta, re.M)
+                requested = os.path.exists(os.path.join(di, "REQUESTED"))
+                for row in rows:
+                    if "/bin/" not in row:
+                        continue
+                    target = os.path.normpath(os.path.join(site, row))
+                    scripts[target] = (name.group(1).strip() if name else Path(di).stem,
+                                       version.group(1).strip() if version else None,
+                                       requested, di)
+    return scripts
+
+
+class BareFinder:
+    def __init__(self):
+        self.pip = pip_records()
+
+    def find(self, path):
+        """The Bare Provider for one PATH entry, or None."""
+        real = os.path.realpath(path)
+        interp = shebang(path)
+        broken = bool(interp) and not os.path.exists(interp)
+        if real.startswith(UV_TOOLS + "/"):
+            pkg = Path(real).relative_to(UV_TOOLS).parts[0]
+            return Provider("uv", pkg, broken=broken, interpreter=interp)
+        if real.startswith(UV_PYTHONS + "/"):
+            dist = Path(real).relative_to(UV_PYTHONS).parts[0]
+            m = re.match(r"^cpython-([\d.]+)", dist)
+            return Provider("uv", f"python {m.group(1) if m else dist}")
+        for venvs in PIPX_VENVS:
+            if real.startswith(venvs + "/"):
+                pkg = Path(real).relative_to(venvs).parts[0]
+                return Provider("pipx", pkg, broken=broken, interpreter=interp)
+        rec = self.pip.get(os.path.normpath(path)) or self.pip.get(real)
+        if rec:
+            pkg, version, requested, di = rec
+            return Provider("pip", pkg, version, requested=requested, interpreter=interp,
+                            broken=broken, record=di)
+        return None
+
+
+def bare_installs(found, finder):
+    """Every Bare Provider on PATH, with all the Commands it supplies."""
+    bare = {}
+    for cmd, paths in sorted(found.items()):
+        for p in paths:
+            prov = finder.find(p)
+            if prov:
+                b = bare.setdefault(prov.key, prov)
+                if p not in b.paths:
+                    b.paths.append(p)
+                b.broken = b.broken or prov.broken
+    return list(bare.values())
+
+
+def pip_for(p):
+    """A python that can run `-m pip` for this pip Provider's site, or None."""
+    if p.interpreter and os.path.exists(p.interpreter):
+        return p.interpreter
+    m = re.search(r"/python(3\.\d+)/site-packages/", p.record or "")
+    if not m:
+        return None
+    exe = f"python{m.group(1)}"
+    import glob
+    # A real install of that minor version first: a mise shim may fall through.
+    cands = sorted(glob.glob(f"{MISE_INSTALLS}/python/{m.group(1)}.*/bin/{exe}"), reverse=True)
+    which = shutil.which(exe)
+    if which and os.path.realpath(os.path.dirname(which)) != MISE_SHIMS:
+        cands.append(which)
+    return next((c for c in cands if os.path.exists(c)), None)
+
+
+def bare_fixes(p):
+    """Suggested fixes for one Bare Provider."""
+    if p.kind == "uv" and p.name.startswith("python "):
+        return [f"uv python uninstall {p.name.split()[1]}   # mise python covers interpreters"]
+    if p.kind == "pip" and p.requested is False:
+        py = pip_for(p)
+        undo = (f"{tilde(py)} -m pip uninstall {p.name}" if py
+                else f"rm the scripts in {tilde(p.record)}/RECORD, then that dist-info")
+        return [f"{undo}   # a library's script, not a tool; if you need {p.name}, "
+                "put it in a project venv"]
+    declare = f'declare "pipx:{p.name}" = "latest" in a mise conf.d file'
+    if p.kind == "pip":
+        py = pip_for(p)
+        undo = (f"{tilde(py)} -m pip uninstall {p.name}" if py
+                else f"rm the scripts in {tilde(p.record)}/RECORD, then that dist-info")
+    elif p.kind == "uv":
+        undo = f"uv tool uninstall {p.name}"
+    else:
+        undo = f"pipx uninstall {p.name}"
+    return [f"{declare}   # mise owns Python CLIs", f"{undo}   # then drop the Bare copy"]
+
+
 # --- Classification ---------------------------------------------------------
 
 class Classifier:
-    def __init__(self, candidates):
+    def __init__(self, candidates, finder):
+        self.finder = finder
         self.mise = mise_tools()
         self.has_pacman = bool(shutil.which("pacman"))
         flat = [p for ps in candidates.values() for p in ps]
@@ -250,6 +407,9 @@ class Classifier:
             name = m.group(1)
             nv = re.match(r"^(.*?)-(\d[^-]*)$", name)
             return Provider("nix", nv.group(1), nv.group(2)) if nv else Provider("nix", name)
+        bare = self.finder.find(path)
+        if bare:
+            return bare
         owner = self.owners.get(path) or self.owners.get(real)
         if owner:
             pkg, version = owner
@@ -260,10 +420,10 @@ class Classifier:
         return Provider("unmanaged", path)
 
 
-def duplicates(found):
+def duplicates(found, finder):
     """(Duplicates, Commands whose mise shim has no active tool behind it)."""
     candidates = {c: ps for c, ps in found.items() if len(ps) > 1}
-    cl = Classifier(candidates)
+    cl = Classifier(candidates, finder)
     dupes, stale = [], []
     for cmd, paths in sorted(candidates.items()):
         providers, seen_real = {}, set()
@@ -325,6 +485,8 @@ def suggestions(providers):
             out.append(f"mise exec node -- npm uninstall -g {p.npm_global}"
                        f"   # {declared_mise[0].name} declares it in mise")
         shadowed = [p for p in shadowed if p.kind != "mise"]
+    if winner.kind in BARE_KINDS:
+        out.extend(bare_fixes(winner))
     if winner.kind == "unmanaged":
         out.append(f"{sudo_for(winner.name)}rm {winner.name}   "
                    "# no package owns it; or Accept it, if it wraps the others")
@@ -338,6 +500,8 @@ def suggestions(providers):
                            "nothing requires the package")
             else:
                 out.append(f"review: pacman {s.name} is shadowed by {winner.kind} {winner.name}")
+        elif s.kind in BARE_KINDS:
+            out.extend(bare_fixes(s))
         elif s.kind == "unmanaged":
             out.append(f"{sudo_for(s.name)}rm {s.name}   # no package owns it; "
                        f"{winner.kind} {winner.name} wins")
@@ -407,6 +571,19 @@ def render(report, color):
     return "\n\n".join(lines)
 
 
+def render_bare(bare, color):
+    bold = (lambda t: f"\033[1m{t}\033[0m") if color else (lambda t: t)
+    lines = [bold(f"Bare installs (outside mise): {len(bare)}")]
+    for b in sorted(bare, key=lambda b: (not b.broken, b.kind, b.name.lower())):
+        cmds = [os.path.basename(x) for x in b.paths]
+        shown = ", ".join(cmds[:6]) + (f", … ({len(cmds)})" if len(cmds) > 6 else "")
+        lines.append(f"  {b.label():<40} {b.detail()}")
+        lines.append(f"      {shown}")
+        for fix in bare_fixes(b):
+            lines.append(f"  → {fix}")
+    return "\n".join(lines)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="path-dupes",
@@ -422,14 +599,20 @@ def main(argv=None):
     for p in problems:
         print(f"path-dupes: {p}", file=sys.stderr)
 
-    dupes, stale = duplicates(scan(path_dirs()))
+    found = scan(path_dirs())
+    finder = BareFinder()
+    dupes, stale = duplicates(found, finder)
     report = build(dupes, accepted)
+    bare = bare_installs(found, finder)
     open_ = [r for r in report if not r["accepted"]]
 
     if args.json:
         json.dump({"duplicates": [{k: v for k, v in r.items() if not k.startswith("_")}
                                   for r in report],
-                   "inactive_shims": stale}, sys.stdout, indent=2)
+                   "inactive_shims": stale,
+                   "bare": [dict(b.as_json(), commands=[os.path.basename(x) for x in b.paths],
+                                 suggestions=bare_fixes(b)) for b in bare]},
+                  sys.stdout, indent=2)
         print()
     else:
         color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
@@ -441,7 +624,11 @@ def main(argv=None):
             print(f"{len(stale)} mise shim(s) have no active tool and fall through to the next "
                   f"copy ({', '.join(stale[:6])}{', …' if len(stale) > 6 else ''}).\n"
                   "  → mise prune --dry-run   # then mise prune && mise reshim\n")
-        print(f"{len(open_)} Duplicate(s), {len(report) - len(open_)} Accepted.")
+        if bare:
+            print(render_bare(bare, color) + "\n")
+        broken = [b for b in bare if b.broken]
+        print(f"{len(open_)} Duplicate(s), {len(report) - len(open_)} Accepted, "
+              f"{len(bare)} Bare install(s)" + (f", {len(broken)} broken." if broken else "."))
         if report:
             print(dim("▸ Winner (runs)   dimmed: Accepted   → suggested fix, not run   "
                       "path-dupes -h: terms and how to Accept"))
