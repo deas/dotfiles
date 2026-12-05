@@ -68,6 +68,14 @@ that same `*.md` rule and is never linked.
     lists `oletools` as broken (python 3.13.16 is gone) with a mise `pipx:`
     suggestion, and `python3.11` as a uv Python; `--json` carries them; exit
     code unchanged (1, from the open Duplicates).
+  - Observed on `node` (`sl0p`) 2026-12-05: `f2py`/`numpy-config` show as
+    pip numpy, `cffi-gen-src` as pip cffi; footer lists 6 Bare installs,
+    4 broken (oletools, msoffcrypto-tool, pcodedmp, cffi: python 3.13.16
+    gone), oletools with `pipx:oletools` + a `pip uninstall` through the
+    surviving 3.13.18 (`pip show oletools` there finds it); `python3.11` as
+    uv python 3.11.15; `--json` has `.bare`; exit 1 as before. uv tool and
+    pipx detection checked with fake installs via `UV_TOOL_DIR`/`PIPX_HOME`
+    (none are installed for real). `desktop` not run.
 
 ## Backlog
 
