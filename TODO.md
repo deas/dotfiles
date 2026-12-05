@@ -89,6 +89,16 @@ that same `*.md` rule and is never linked.
     kind with the package name, a mise declaration (`cargo:`, `go:`, `gem:`,
     `npm:`) and an uninstall; pacman-owned files under `/usr/lib/node_modules`
     (e.g. `mermaid-cli`'s) stay pacman; the real report is unchanged.
+  - Observed on `node` (`sl0p`) 2026-12-05: fake `ripgrep` (cargo ledger),
+    `example.com/hello` (a real `go build` into `GOBIN`, package read with
+    `go version -m`), `rubocop` (gem wrapper; flagged broken — no
+    `/usr/bin/ruby3.3`) and `@acme/tool` (npm prefix) each show as their own
+    Bare kind with `cargo:`/`go:`/`gem:`/`npm:` and an uninstall; the gem
+    dir was injected by loading the script with `GEM_USER_DIRS` patched.
+    `trace mmdc` stays pacman `mermaid-cli`. The real report is **not**
+    unchanged: it gained one true finding, `npm agent-skill-manager`
+    (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
+    added to the cleanup item.
 
 ## Backlog
 
@@ -113,6 +123,11 @@ that same `*.md` rule and is never linked.
     `~/.local/bin/python3.11` → `uv python uninstall`; consider
     `python-preference = "only-system"` in `uv.toml` so uv uses mise's.
   - Prevent recurrence: `PIP_REQUIRE_VIRTUALENV=true`.
+  - `asm` / `agent-skill-manager` is a `sudo npm -g` install into `/usr`
+    (pacman's npm, not pacman-owned); `config/asm/skills.d` relies on it →
+    `npm:agent-skill-manager` in mise, then `sudo npm uninstall -g --prefix
+    /usr agent-skill-manager`. Also `/nix/var/nix/profiles/default/bin` is on
+    PATH but missing (PATH lint).
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
   through verbatim — Teams masks profanity as `*******`, which renders as

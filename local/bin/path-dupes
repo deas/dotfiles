@@ -14,7 +14,9 @@ Terms
               nix profile, a Bare install, or an Unmanaged file.
   Bare        installed by a language package manager outside mise:
               `pip --user` (or `sudo pip` into /usr/local), `uv tool`, pipx,
-              or a Python uv downloaded. Fix: declare it in mise, uninstall.
+              a Python uv downloaded, `cargo install`, `go install`,
+              `gem --user-install`, or `npm -g` outside mise (files pacman
+              does not own). Fix: declare it in mise, uninstall it.
   Unmanaged   a file on PATH no package manager owns (/usr/local/bin/uv,
               scripts in ~/.local/bin).
   Duplicate   a Command with two or more Providers.
@@ -44,8 +46,8 @@ Accepting a Duplicate
 
     [gh]
     winner = "unmanaged"   # the Provider kind expected to win:
-                           # mise | nix | pacman | pip | pipx | uv
-                           # | system | unmanaged
+                           # mise | nix | pacman | pip | pipx | uv | cargo
+                           # | go | gem | npm | system | unmanaged
     reason = "~/.local/bin/gh wraps /usr/bin/gh"
 
     [python]
@@ -86,8 +88,16 @@ CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 ACCEPTED_DIR = CONFIG_HOME / "path-dupes" / "accepted.d"
 NODE_BUNDLED = {"npm", "corepack"}
 SYSTEM_DIRS = {"/usr/bin", "/usr/sbin", "/bin", "/sbin"}
-KINDS = ("mise", "nix", "pacman", "pip", "pipx", "uv", "system", "unmanaged")
-BARE_KINDS = ("pip", "pipx", "uv")
+BARE_KINDS = ("pip", "pipx", "uv", "cargo", "go", "gem", "npm")
+KINDS = ("mise", "nix", "pacman") + BARE_KINDS + ("system", "unmanaged")
+# The mise backend that takes over each Bare kind.
+MISE_BACKEND = {"pip": "pipx", "pipx": "pipx", "uv": "pipx",
+                "cargo": "cargo", "go": "go", "gem": "gem", "npm": "npm"}
+CARGO_HOME = os.path.realpath(os.environ.get("CARGO_HOME") or HOME / ".cargo")
+GO_BIN = os.path.realpath(os.environ.get("GOBIN") or Path(
+    (os.environ.get("GOPATH") or str(HOME / "go")).split(os.pathsep)[0]) / "bin")
+GEM_USER_DIRS = ("~/.local/share/gem/ruby/*/bin", "~/.gem/ruby/*/bin")
+GEM_BIN = re.compile(r"""(?:activate_)?bin_path\(\s*['"]([^'"]+)['"]""")
 DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
 UV_TOOLS = os.path.realpath(os.environ.get("UV_TOOL_DIR") or DATA_HOME / "uv/tools")
 UV_PYTHONS = os.path.realpath(os.environ.get("UV_PYTHON_INSTALL_DIR") or DATA_HOME / "uv/python")
@@ -116,6 +126,7 @@ class Provider:
     interpreter: str | None = None      # pip: the script's shebang interpreter
     broken: bool = False                # Bare: that interpreter no longer exists
     record: str | None = None           # pip: the package's dist-info directory
+    origin: str | None = None           # go: package path; npm: prefix; gem: user dir
     paths: list = field(default_factory=list)
 
     @property
@@ -146,6 +157,10 @@ class Provider:
             return "; ".join(bits)
         if self.kind == "pipx":
             return "pipx venv" + ("; BROKEN: interpreter gone" if self.broken else "")
+        if self.kind in ("cargo", "go", "gem", "npm"):
+            how = {"cargo": "cargo install", "go": "go install", "gem": "gem --user-install",
+                   "npm": f"npm -g, prefix {tilde(self.origin or '?')}"}[self.kind]
+            return how + ("; BROKEN: interpreter gone" if self.broken else "")
         if self.kind == "uv":
             return ("uv-downloaded Python" if self.name.startswith("python ") else "uv tool") + \
                 ("; BROKEN: interpreter gone" if self.broken else "")
@@ -162,7 +177,8 @@ class Provider:
             "declared_in": self.declared_in, "npm_global": self.npm_global,
             "required_by": self.required_by, "explicit": self.explicit,
             "requested": self.requested, "interpreter": self.interpreter,
-            "broken": self.broken, "record": self.record, "paths": self.paths,
+            "broken": self.broken, "record": self.record, "origin": self.origin,
+            "paths": self.paths,
         }
 
 
@@ -330,9 +346,37 @@ def pip_records():
     return scripts
 
 
+def cargo_bins():
+    """Binary name -> (crate, version), from cargo's install ledger."""
+    try:
+        installs = json.load(open(os.path.join(CARGO_HOME, ".crates2.json")))["installs"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    bins = {}
+    for key, v in installs.items():
+        crate, _, rest = key.partition(" ")
+        for b in v.get("bins", []):
+            bins[b] = (crate, rest.split(" ")[0] or None)
+    return bins
+
+
+def go_package(path):
+    """(package path, module version) a Go binary was built from, via `go version -m`."""
+    if not shutil.which("go"):
+        return None, None
+    out = run("go", "version", "-m", path) or ""
+    pkg = re.search(r"^\s+path\s+(\S+)", out, re.M)
+    mod = re.search(r"^\s+mod\s+\S+\s+(\S+)", out, re.M)
+    return (pkg.group(1) if pkg else None), (mod.group(1) if mod else None)
+
+
 class BareFinder:
     def __init__(self):
+        import glob
         self.pip = pip_records()
+        self.cargo = cargo_bins()
+        self.gem_dirs = {os.path.realpath(d) for pat in GEM_USER_DIRS
+                         for d in glob.glob(os.path.expanduser(pat))}
 
     def find(self, path):
         """The Bare Provider for one PATH entry, or None."""
@@ -350,6 +394,24 @@ class BareFinder:
             if real.startswith(venvs + "/"):
                 pkg = Path(real).relative_to(venvs).parts[0]
                 return Provider("pipx", pkg, broken=broken, interpreter=interp)
+        bindir = os.path.realpath(os.path.dirname(path))
+        if bindir == os.path.join(CARGO_HOME, "bin"):
+            crate, version = self.cargo.get(os.path.basename(path), (os.path.basename(path), None))
+            return Provider("cargo", crate, version)
+        if bindir == GO_BIN:
+            pkg, version = go_package(real)
+            return Provider("go", pkg or os.path.basename(path), version, origin=pkg)
+        if bindir in self.gem_dirs:
+            try:
+                gem = GEM_BIN.search(open(path, errors="replace").read(4096))
+            except OSError:
+                gem = None
+            return Provider("gem", gem.group(1) if gem else os.path.basename(path),
+                            broken=broken, interpreter=interp, origin=os.path.dirname(bindir))
+        m = NPM_GLOBAL.search(real)
+        if m and not real.startswith((MISE_INSTALLS + "/", "/nix/store/")):
+            prefix = real[:real.index("/lib/node_modules/")]
+            return Provider("npm", m.group(1), broken=broken, interpreter=interp, origin=prefix)
         rec = self.pip.get(os.path.normpath(path)) or self.pip.get(real)
         if rec:
             pkg, version, requested, di = rec
@@ -360,15 +422,19 @@ class BareFinder:
 
 def bare_installs(found, finder):
     """Every Bare Provider on PATH, with all the Commands it supplies."""
+    hits = [(p, prov) for _, paths in sorted(found.items()) for p in paths
+            for prov in [finder.find(p)] if prov]
+    # npm -g packages pacman installed (mermaid-cli's mmdc) are pacman's, not Bare.
+    npm = [p for p, prov in hits if prov.kind == "npm"]
+    owned = pacman_owners(sorted({q for p in npm for q in (p, os.path.realpath(p))}))
     bare = {}
-    for cmd, paths in sorted(found.items()):
-        for p in paths:
-            prov = finder.find(p)
-            if prov:
-                b = bare.setdefault(prov.key, prov)
-                if p not in b.paths:
-                    b.paths.append(p)
-                b.broken = b.broken or prov.broken
+    for p, prov in hits:
+        if prov.kind == "npm" and (p in owned or os.path.realpath(p) in owned):
+            continue
+        b = bare.setdefault(prov.key, prov)
+        if p not in b.paths:
+            b.paths.append(p)
+        b.broken = b.broken or prov.broken
     return list(bare.values())
 
 
@@ -399,16 +465,27 @@ def bare_fixes(p):
                 else f"rm the scripts in {tilde(p.record)}/RECORD, then that dist-info")
         return [f"{undo}   # a library's script, not a tool; if you need {p.name}, "
                 "put it in a project venv"]
-    declare = f'declare "pipx:{p.name}" = "latest" in a mise conf.d file'
+    backend = MISE_BACKEND[p.kind]
+    declare = f'declare "{backend}:{p.origin if p.kind == "go" and p.origin else p.name}" = "latest" ' \
+              f"in a mise conf.d file   # mise owns {backend} tools"
     if p.kind == "pip":
         py = pip_for(p)
         undo = (f"{tilde(py)} -m pip uninstall {p.name}" if py
                 else f"rm the scripts in {tilde(p.record)}/RECORD, then that dist-info")
     elif p.kind == "uv":
         undo = f"uv tool uninstall {p.name}"
+    elif p.kind == "cargo":
+        undo = f"cargo uninstall {p.name}"
+    elif p.kind == "go":
+        undo = " ".join(f"rm {tilde(x)}" for x in p.paths) or "rm the binary"
+    elif p.kind == "gem":
+        undo = f"gem uninstall --user-install {p.name}"
+    elif p.kind == "npm":
+        prefix = p.origin or "/usr"
+        undo = f"{sudo_for(prefix + '/lib/node_modules/')}npm uninstall -g --prefix {tilde(prefix)} {p.name}"
     else:
         undo = f"pipx uninstall {p.name}"
-    return [f"{declare}   # mise owns Python CLIs", f"{undo}   # then drop the Bare copy"]
+    return [declare, f"{undo}   # then drop the Bare copy"]
 
 
 # --- Classification ---------------------------------------------------------
@@ -456,14 +533,14 @@ class Classifier:
             name = m.group(1)
             nv = re.match(r"^(.*?)-(\d[^-]*)$", name)
             return Provider("nix", nv.group(1), nv.group(2)) if nv else Provider("nix", name)
-        bare = self.finder.find(path)
-        if bare:
-            return bare
         owner = self.owners.get(path) or self.owners.get(real)
         if owner:
             pkg, version = owner
             req, explicit = self.info.get(pkg, ([], None))
             return Provider("pacman", pkg, version, required_by=req, explicit=explicit)
+        bare = self.finder.find(path)
+        if bare:
+            return bare
         if not self.has_pacman and os.path.dirname(real) in SYSTEM_DIRS:
             return Provider("system", real)
         return Provider("unmanaged", path)
