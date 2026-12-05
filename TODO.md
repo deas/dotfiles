@@ -53,18 +53,18 @@ that same `*.md` rule and is never linked.
     through to pacman; `trace gh` Accepted; `trace nosuchcmd` exits 1;
     `trace node --json` parses. Symlinks show their target.
 
+- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
+  Accepted table for a Duplicate, `winner` filled from what wins now and
+  `reason = "TODO"`; it prints only, never writes a file @claude
+  - **Observable check:** `path-dupes --accept node` prints a table that,
+    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
+    is not a Duplicate exits non-zero with a message.
+
 ## Backlog
 
 - [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
   (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
   outside mise (`/usr/lib/node_modules` files pacman does not own)
-
-- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
-  Accepted table for a Duplicate, `winner` filled from what wins now and
-  `reason = "TODO"`; it prints only, never writes a file
-  - **Observable check:** `path-dupes --accept node` prints a table that,
-    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
-    is not a Duplicate exits non-zero with a message.
 
 - [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
   (same real dir twice) and writable-by-others directories (idea from
