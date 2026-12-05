@@ -50,12 +50,17 @@ Accepting a Duplicate
     winner = "mise"
     reason = "mise python is the toolchain; pacman python is a Dependency"
 
+  `path-dupes --accept CMD` prints such a table for a Duplicate, `winner`
+  filled from what wins now; paste it and write the reason. It never writes
+  a file itself.
+
 Explaining one Command
   `path-dupes trace CMD` lists every copy of CMD on PATH in order, with its
   Provider, which one wins, and the fixes, Duplicate or not.
 
 Exit status: 0 when every Duplicate is Accepted, 1 when any is not. Bare
-installs alone do not change it. `trace` exits 1 when CMD is not on PATH.
+installs alone do not change it. `trace` exits 1 when CMD is not on PATH,
+`--accept` when CMD is not a Duplicate.
 """
 
 import argparse
@@ -642,6 +647,23 @@ def render_trace(t, color):
     return "\n".join(lines)
 
 
+def accept_snippet(t):
+    """A ready-to-paste Accepted table for a traced Duplicate."""
+    provs = []
+    for e in t["entries"]:
+        if e["provider"] and e["provider"] not in provs:
+            provs.append(e["provider"])
+    winner, rest = provs[0], provs[1:]
+    key = t["command"] if re.fullmatch(r"[A-Za-z0-9_-]+", t["command"]) else json.dumps(t["command"])
+    lines = [f"# {t['command']}: {winner.label()} wins over "
+             + ", ".join(p.label() for p in rest)]
+    if t["accepted"]:
+        lines.append(f"# already Accepted in {t['accepted']['file']}")
+    lines += [f"# paste into a *.toml in {tilde(str(ACCEPTED_DIR))}/, then write the reason",
+              f"[{key}]", f'winner = "{winner.kind}"', 'reason = "TODO"']
+    return "\n".join(lines)
+
+
 def render_bare(bare, color):
     bold = (lambda t: f"\033[1m{t}\033[0m") if color else (lambda t: t)
     lines = [bold(f"Bare installs (outside mise): {len(bare)}")]
@@ -664,11 +686,15 @@ def main(argv=None):
     ap.add_argument("--accepted-dir", action="append", metavar="DIR",
                     help=f"read Accepted Duplicates from DIR instead of {tilde(str(ACCEPTED_DIR))} (repeatable)")
     ap.add_argument("--no-color", action="store_true", help="no ANSI colours (also: NO_COLOR)")
+    ap.add_argument("--accept", metavar="CMD",
+                    help="print a ready-to-paste Accepted table for the Duplicate CMD")
     ap.add_argument("action", nargs="?", choices=["trace"], help="trace: explain one Command")
     ap.add_argument("command", nargs="?", metavar="CMD", help="the Command to trace")
     args = ap.parse_args(argv)
     if (args.action == "trace") != bool(args.command):
         ap.error("use: path-dupes trace CMD")
+    if args.accept and args.action:
+        ap.error("--accept and trace do not combine")
     color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
 
     accepted, problems = load_accepted(args.accepted_dir or [ACCEPTED_DIR])
@@ -677,6 +703,14 @@ def main(argv=None):
 
     found = scan(path_dirs())
     finder = BareFinder()
+    if args.accept:
+        t = trace(args.accept, found, finder, accepted)
+        if t is None or not t["duplicate"]:
+            why = "not on PATH" if t is None else "not a Duplicate, nothing to Accept"
+            print(f"path-dupes: {args.accept}: {why}", file=sys.stderr)
+            return 1
+        print(accept_snippet(t))
+        return 0
     if args.action == "trace":
         t = trace(args.command, found, finder, accepted)
         if t is None:

@@ -59,6 +59,12 @@ that same `*.md` rule and is never linked.
   - **Observable check:** `path-dupes --accept node` prints a table that,
     pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
     is not a Duplicate exits non-zero with a message.
+  - Observed on `node` (`sl0p`) 2026-12-05: `--accept node` prints
+    `[node]` / `winner = "mise"` / `reason = "TODO"` under a comment naming
+    who wins over whom and "already Accepted in …/node.toml"; written to a
+    temp `--accepted-dir`, `--json` shows `node` Accepted from that file
+    (likewise `uv`); `--accept restic` (one Provider) and
+    `--accept nosuch` exit 1 with a message.
 
 ## Backlog
 
