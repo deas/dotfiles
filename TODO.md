@@ -50,8 +50,21 @@ that same `*.md` rule and is never linked.
     pacman), `node` (mise / pacman `nodejs`, Dependency) and `claude` (two
     mise Providers) and exits 1; `gh` shows as Accepted; `--json` parses with
     `jq`; `git status` clean apart from the change. `desktop` still to be run.
+  - Observed on `node` (`sl0p`) 2026-12-05: 13 Duplicates, 7 Accepted
+    (`gh`; python ×5 and `node` from tag-node), exit 1, 0.8 s; `--json`
+    parses; a wrong `winner` is re-flagged, a bad entry warns on stderr.
+    30 shims of inactive mise tools (java, opentofu, yq) fall through to
+    the system copy, so they are listed once, not as Duplicates.
+    `RCM_PROFILE=desktop lsrc` links the tool and `base.toml`; not run there.
 
 ## Backlog
+
+- [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
+  **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
+  2026-06-27) and pacman `uv`; `npm -g @anthropic-ai/claude-code` inside mise
+  node shadows the declared `npm:` tool; pacman `npm`, `python-pip`, `cloc`
+  (nix wins); pip `--user` leftovers in `~/.local/bin` (`f2py`,
+  `numpy-config`, `cffi-gen-src`); stale mise installs (java, opentofu, yq).
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
   through verbatim — Teams masks profanity as `*******`, which renders as

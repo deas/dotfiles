@@ -1,0 +1,10 @@
+# Accepted Duplicates on `node` machines; see config/path-dupes/accepted.d/base.toml.
+
+[python]
+commands = ["python", "python3", "pydoc3", "idle3", "python3-config"]
+winner = "mise"
+reason = "h0.toml pins mise python; pacman python stays as a Dependency of system packages"
+
+[node]
+winner = "mise"
+reason = "h0.toml pins mise node; pacman nodejs stays as a Dependency (npm, node-gyp, mermaid-cli)"

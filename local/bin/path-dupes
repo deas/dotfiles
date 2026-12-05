@@ -1,0 +1,427 @@
+#!/usr/bin/python3
+# Not `env python3`: a mise shim would run us under `mise exec`, which rewrites
+# the very PATH this tool is meant to inspect.
+"""path-dupes - report Commands that more than one Provider puts on PATH.
+
+Walks the current $PATH. Every Command found in two or more places is
+attributed to its Providers: a mise tool (a global `npm -g` install inside
+mise's node counts as its own Provider), a pacman package, the nix profile,
+or an Unmanaged file nobody owns. A Command with two or more Providers is a
+Duplicate; the first on PATH is the Winner, the rest are Shadowed. Each
+Duplicate gets suggested fixes. Nothing is ever removed.
+
+Duplicates declared intentional are Accepted: TOML files in
+$XDG_CONFIG_HOME/path-dupes/accepted.d/ (layered by rcm tags), one table per
+Command or group of Commands:
+
+    [gh]
+    winner = "unmanaged"          # mise | nix | pacman | system | unmanaged
+    reason = "~/.local/bin/gh wraps /usr/bin/gh"
+
+    [python]
+    commands = ["python", "python3"]   # defaults to the table's name
+    winner = "mise"
+    reason = "..."
+
+An Accepted Duplicate is still shown, dimmed, unless its Winner changed.
+
+Exit status: 0 when every Duplicate is Accepted, 1 when any is not.
+Terms: see CONTEXT.md in the dotfiles repo.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HOME = Path.home()
+MISE_DATA = Path(os.environ.get("MISE_DATA_DIR") or HOME / ".local/share/mise")
+MISE_INSTALLS = os.path.realpath(MISE_DATA / "installs")
+MISE_SHIMS = os.path.realpath(MISE_DATA / "shims")
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+ACCEPTED_DIR = CONFIG_HOME / "path-dupes" / "accepted.d"
+NODE_BUNDLED = {"npm", "corepack"}
+SYSTEM_DIRS = {"/usr/bin", "/usr/sbin", "/bin", "/sbin"}
+KINDS = ("mise", "nix", "pacman", "system", "unmanaged")
+NIX_STORE = re.compile(r"^/nix/store/[0-9a-z]{32}-([^/]+)")
+NPM_GLOBAL = re.compile(r"/lib/node_modules/((?:@[^/]+/)?[^/]+)/")
+
+
+def tilde(path):
+    home = str(HOME)
+    return "~" + path[len(home):] if path == home or path.startswith(home + "/") else path
+
+
+@dataclass
+class Provider:
+    kind: str
+    name: str
+    version: str | None = None
+    declared_in: str | None = None      # mise: the config file that declares it
+    npm_global: str | None = None       # mise: package installed by `npm -g`
+    required_by: list = field(default_factory=list)  # pacman
+    explicit: bool | None = None        # pacman
+    paths: list = field(default_factory=list)
+
+    @property
+    def key(self):
+        return (self.kind, self.name)
+
+    def label(self):
+        bits = [self.kind, self.name]
+        if self.version:
+            bits.append(self.version)
+        return " ".join(bits)
+
+    def detail(self):
+        if self.kind == "mise":
+            if self.npm_global:
+                return "npm -g inside mise node, not declared"
+            return tilde(self.declared_in) if self.declared_in else "not declared (inactive install)"
+        if self.kind == "pacman":
+            if self.required_by:
+                return f"Dependency of {len(self.required_by)} package(s)"
+            return "explicitly installed" if self.explicit else "orphaned dependency"
+        if self.kind == "unmanaged":
+            try:
+                return "modified " + time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(self.paths[0])))
+            except OSError:
+                return ""
+        return ""
+
+    def as_json(self):
+        return {
+            "kind": self.kind, "name": self.name, "version": self.version,
+            "declared_in": self.declared_in, "npm_global": self.npm_global,
+            "required_by": self.required_by, "explicit": self.explicit,
+            "paths": self.paths,
+        }
+
+
+# --- PATH -------------------------------------------------------------------
+
+def path_dirs():
+    seen, dirs = set(), []
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if not d:
+            continue
+        real = os.path.realpath(d)
+        if real in seen or not os.path.isdir(real):
+            continue
+        seen.add(real)
+        dirs.append(d)
+    return dirs
+
+
+def scan(dirs):
+    """Command name -> its executable paths, in PATH order."""
+    found = {}
+    for d in dirs:
+        try:
+            entries = list(os.scandir(d))
+        except OSError:
+            continue
+        for e in entries:
+            p = os.path.join(d, e.name)
+            if os.path.isfile(p) and os.access(p, os.X_OK):
+                found.setdefault(e.name, []).append(p)
+    return found
+
+
+# --- Provider sources -------------------------------------------------------
+
+def run(*cmd):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           env={**os.environ, "LC_ALL": "C"})
+    except OSError:
+        return None
+    return r.stdout
+
+
+def mise_tools():
+    """Real install path -> (tool, version, declaring config file)."""
+    out = run("mise", "ls", "--current", "--json") if shutil.which("mise") else None
+    tools = {}
+    try:
+        data = json.loads(out) if out else {}
+    except json.JSONDecodeError:
+        data = {}
+    for tool, installs in data.items():
+        for i in installs:
+            if i.get("install_path"):
+                tools[os.path.realpath(i["install_path"])] = (
+                    tool, i.get("version"), (i.get("source") or {}).get("path"))
+    return tools
+
+
+def pacman_owners(paths):
+    """Path -> (package, version) for the paths pacman owns."""
+    if not paths or not shutil.which("pacman"):
+        return {}
+    owners = {}
+    for line in (run("pacman", "-Qo", "--", *paths) or "").splitlines():
+        m = re.match(r"^(.*) is owned by (\S+) (\S+)$", line)
+        if m:
+            owners[m.group(1)] = (m.group(2), m.group(3))
+    return owners
+
+
+def pacman_info(pkgs):
+    """Package -> (required by, explicitly installed)."""
+    if not pkgs:
+        return {}
+    info = {}
+    for block in (run("pacman", "-Qi", "--", *sorted(pkgs)) or "").split("\n\n"):
+        fields = dict(re.findall(r"^(\w[\w ]*?)\s*: (.*)$", block, re.M))
+        if "Name" in fields:
+            req = fields.get("Required By", "None")
+            info[fields["Name"]] = ([] if req == "None" else req.split(),
+                                    fields.get("Install Reason", "").startswith("Explicitly"))
+    return info
+
+
+# --- Classification ---------------------------------------------------------
+
+class Classifier:
+    def __init__(self, candidates):
+        self.mise = mise_tools()
+        self.has_pacman = bool(shutil.which("pacman"))
+        flat = [p for ps in candidates.values() for p in ps]
+        queries = sorted({q for p in flat for q in (p, os.path.realpath(p))})
+        self.owners = pacman_owners(queries)
+        self.info = pacman_info({pkg for pkg, _ in self.owners.values()})
+
+    def mise_provider(self, real):
+        best = None
+        for root, meta in self.mise.items():
+            if (real == root or real.startswith(root + "/")) and (not best or len(root) > len(best[0])):
+                best = (root, meta)
+        if best:
+            tool, version, source = best[1]
+        else:  # an install mise no longer considers current
+            parts = Path(real).relative_to(MISE_INSTALLS).parts
+            tool, version, source = parts[0], parts[1] if len(parts) > 1 else None, None
+        m = NPM_GLOBAL.search(real)
+        if tool in ("node", "core:node") and m and m.group(1) not in NODE_BUNDLED:
+            return Provider("mise", f"node › npm -g {m.group(1)}", npm_global=m.group(1))
+        return Provider("mise", tool, version, declared_in=source)
+
+    def classify(self, cmd, path, siblings):
+        real = os.path.realpath(path)
+        if os.path.realpath(os.path.dirname(path)) == MISE_SHIMS:
+            # A shim dispatches to the tool's install; use that one if it is on PATH.
+            for s in siblings:
+                if os.path.realpath(s).startswith(MISE_INSTALLS + "/"):
+                    return self.mise_provider(os.path.realpath(s))
+            target = (run("mise", "which", cmd) or "").strip()
+            if target:
+                return self.mise_provider(os.path.realpath(target))
+            return None  # no active tool: the shim falls through to the next copy
+        if real.startswith(MISE_INSTALLS + "/"):
+            return self.mise_provider(real)
+        m = NIX_STORE.match(real)
+        if m:
+            name = m.group(1)
+            nv = re.match(r"^(.*?)-(\d[^-]*)$", name)
+            return Provider("nix", nv.group(1), nv.group(2)) if nv else Provider("nix", name)
+        owner = self.owners.get(path) or self.owners.get(real)
+        if owner:
+            pkg, version = owner
+            req, explicit = self.info.get(pkg, ([], None))
+            return Provider("pacman", pkg, version, required_by=req, explicit=explicit)
+        if not self.has_pacman and os.path.dirname(real) in SYSTEM_DIRS:
+            return Provider("system", real)
+        return Provider("unmanaged", path)
+
+
+def duplicates(found):
+    """(Duplicates, Commands whose mise shim has no active tool behind it)."""
+    candidates = {c: ps for c, ps in found.items() if len(ps) > 1}
+    cl = Classifier(candidates)
+    dupes, stale = [], []
+    for cmd, paths in sorted(candidates.items()):
+        providers, seen_real = {}, set()
+        for p in paths:
+            real = os.path.realpath(p)
+            if real in seen_real:   # a second link to a copy already counted
+                continue
+            seen_real.add(real)
+            prov = cl.classify(cmd, p, paths)
+            if prov is None:
+                stale.append(cmd)
+                continue
+            providers.setdefault(prov.key, prov).paths.append(p)
+        if len(providers) > 1:
+            dupes.append((cmd, list(providers.values())))
+    return dupes, stale
+
+
+# --- Accepted ---------------------------------------------------------------
+
+def load_accepted(dirs):
+    accepted, problems = {}, []
+    for d in dirs:
+        for f in sorted(Path(d).glob("*.toml")):
+            try:
+                data = tomllib.loads(f.read_text())
+            except (OSError, tomllib.TOMLDecodeError) as e:
+                problems.append(f"{tilde(str(f))}: {e}")
+                continue
+            for name, entry in data.items():
+                winner = entry.get("winner") if isinstance(entry, dict) else None
+                if winner not in KINDS:
+                    problems.append(f"{tilde(str(f))}: [{name}] needs winner = one of {', '.join(KINDS)}")
+                    continue
+                for cmd in entry.get("commands", [name]):
+                    if cmd in accepted:
+                        problems.append(f"{tilde(str(f))}: {cmd} already Accepted in {accepted[cmd]['file']}")
+                        continue
+                    accepted[cmd] = {"winner": winner, "reason": entry.get("reason", ""),
+                                     "file": tilde(str(f))}
+    return accepted, problems
+
+
+# --- Suggestions ------------------------------------------------------------
+
+def sudo_for(path):
+    return "" if os.access(os.path.dirname(path), os.W_OK) else "sudo "
+
+
+def suggestions(providers):
+    winner, shadowed = providers[0], providers[1:]
+    out = []
+    npm_g = [p for p in providers if p.npm_global]
+    declared_mise = [p for p in providers if p.kind == "mise" and p.declared_in]
+    if npm_g and declared_mise:
+        for p in npm_g:
+            out.append(f"mise exec node -- npm uninstall -g {p.npm_global}"
+                       f"   # {declared_mise[0].name} declares it in mise")
+        shadowed = [p for p in shadowed if p.kind != "mise"]
+    if winner.kind == "unmanaged":
+        out.append(f"{sudo_for(winner.name)}rm {winner.name}   # or Accept it, if it wraps the others")
+    for s in shadowed:
+        if s.kind == "pacman":
+            if s.required_by:
+                deps = ", ".join(s.required_by[:3]) + (", …" if len(s.required_by) > 3 else "")
+                out.append(f"Accept it: pacman {s.name} is a Dependency ({deps})")
+            elif winner.kind in ("mise", "nix"):
+                out.append(f"sudo pacman -Rs {s.name}")
+            else:
+                out.append(f"review: pacman {s.name} is shadowed by {winner.kind} {winner.name}")
+        elif s.kind == "unmanaged":
+            out.append(f"{sudo_for(s.name)}rm {s.name}")
+        elif s.kind in ("mise", "nix") and winner.kind in ("mise", "nix") and s.kind != winner.kind:
+            m, n = (s, winner) if s.kind == "mise" else (winner, s)
+            out.append(f"decide: drop {m.name} from {tilde(m.declared_in or 'mise')} "
+                       f"or {n.name} from nix pkgs.d")
+        elif s.kind == "mise":
+            where = tilde(s.declared_in) if s.declared_in else "mise"
+            out.append(f"mise {s.name} is shadowed by {winner.kind} {winner.name}: "
+                       f"is mise activated here? Otherwise drop it from {where}")
+        elif s.kind == "nix":
+            out.append(f"nix {s.name} is shadowed by {winner.kind} {winner.name}: drop it from nix pkgs.d?")
+        elif s.kind == "system":
+            out.append(f"review: system file {s.name} is shadowed by {winner.kind} {winner.name}")
+    return out
+
+
+# --- Report -----------------------------------------------------------------
+
+def build(dupes, accepted):
+    report = []
+    for cmd, providers in dupes:
+        acc = accepted.get(cmd)
+        note = None
+        if acc and acc["winner"] != providers[0].kind:
+            note = f"Accepted with {acc['winner']} winning ({acc['file']}), but {providers[0].kind} wins now"
+            acc = None
+        report.append({
+            "command": cmd,
+            "winner": providers[0].as_json(),
+            "providers": [p.as_json() for p in providers],
+            "accepted": acc,
+            "note": note,
+            "suggestions": [] if acc else suggestions(providers),
+            "_providers": providers,
+        })
+    return report
+
+
+def render(report, color):
+    dim = (lambda s: f"\033[2m{s}\033[0m") if color else (lambda s: s)
+    bold = (lambda s: f"\033[1m{s}\033[0m") if color else (lambda s: s)
+    # Commands whose Provider lists match share one entry (python, python3, …).
+    groups = {}
+    for r in report:
+        key = (tuple(p.key for p in r["_providers"]), bool(r["accepted"]), r["note"])
+        groups.setdefault(key, []).append(r)
+    lines = []
+    for rs in sorted(groups.values(), key=lambda rs: (bool(rs[0]["accepted"]), rs[0]["command"])):
+        r = rs[0]
+        names = ", ".join(x["command"] for x in rs)
+        block = [bold(names) if not r["accepted"] else names]
+        for i, p in enumerate(r["_providers"]):
+            mark = "▸" if i == 0 else " "
+            where = tilde(p.paths[0])
+            block.append(f"  {mark} {p.label():<40} {p.detail()}")
+            block.append(f"      {where}")
+        if r["accepted"]:
+            block.append(f"  Accepted: {r['accepted']['reason']}  ({r['accepted']['file']})")
+            block = [dim(b) for b in block]
+        if r["note"]:
+            block.append(f"  ! {r['note']}")
+        for s in r["suggestions"]:
+            block.append(f"  → {s}")
+        lines.append("\n".join(block))
+    return "\n\n".join(lines)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        prog="path-dupes",
+        description="Report Commands that more than one Provider (mise, pacman, nix, "
+                    "Unmanaged files) puts on PATH, with suggested fixes. Removes nothing.",
+        epilog=f"Accepted Duplicates are read from {tilde(str(ACCEPTED_DIR))}/*.toml. "
+               "Exit 0 when every Duplicate is Accepted, 1 otherwise.")
+    ap.add_argument("--json", action="store_true", help="one JSON document on stdout")
+    ap.add_argument("--accepted-dir", action="append", metavar="DIR",
+                    help=f"read Accepted Duplicates from DIR instead (repeatable)")
+    ap.add_argument("--no-color", action="store_true", help="no ANSI colours (also: NO_COLOR)")
+    args = ap.parse_args(argv)
+
+    accepted, problems = load_accepted(args.accepted_dir or [ACCEPTED_DIR])
+    for p in problems:
+        print(f"path-dupes: {p}", file=sys.stderr)
+
+    dupes, stale = duplicates(scan(path_dirs()))
+    report = build(dupes, accepted)
+    open_ = [r for r in report if not r["accepted"]]
+
+    if args.json:
+        json.dump({"duplicates": [{k: v for k, v in r.items() if not k.startswith("_")}
+                                  for r in report],
+                   "inactive_shims": stale}, sys.stdout, indent=2)
+        print()
+    else:
+        color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
+        body = render(report, color)
+        if body:
+            print(body + "\n")
+        if stale:
+            print(f"{len(stale)} mise shim(s) have no active tool and fall through to the next "
+                  f"copy ({', '.join(stale[:6])}{', …' if len(stale) > 6 else ''}).\n"
+                  "  → mise prune --dry-run   # then mise prune && mise reshim\n")
+        print(f"{len(open_)} Duplicate(s), {len(report) - len(open_)} Accepted.")
+    return 1 if open_ else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

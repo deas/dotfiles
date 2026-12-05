@@ -1,0 +1,7 @@
+# Accepted Duplicates on every machine; read by `path-dupes` (local/bin).
+# One table per Command (or `commands = [...]`); `winner` is the Provider kind
+# expected first on PATH. If another kind starts winning, it is reported again.
+
+[gh]
+winner = "unmanaged"
+reason = "~/.local/bin/gh (local/bin/gh) wraps /usr/bin/gh to read the seat's token per call"
