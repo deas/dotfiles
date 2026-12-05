@@ -39,31 +39,68 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
-## Backlog
-
-- [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
-  (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
-  outside mise (`/usr/lib/node_modules` files pacman does not own)
-
-- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
-  Accepted table for a Duplicate, `winner` filled from what wins now and
-  `reason = "TODO"`; it prints only, never writes a file
-  - **Observable check:** `path-dupes --accept node` prints a table that,
-    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
-    is not a Duplicate exits non-zero with a message.
-
 - [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
   on PATH in order, its Provider, the Winner, and the suggested fix — even when
-  the Command is not a Duplicate (idea from pathlint's `trace`)
+  the Command is not a Duplicate (idea from pathlint's `trace`) @claude
   - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
     pacman in PATH order; `trace` on a single-Provider Command shows it alone;
     an unknown Command exits non-zero.
+  - Observed on `node` (`sl0p`) 2026-12-05: `trace uv` lists 4 PATH entries
+    — mise (install), mise shim (same Provider as #1), Unmanaged
+    `/usr/local/bin/uv`, pacman `uv` — with both fixes; `trace restic` shows
+    one Provider (install + shim), "not a Duplicate"; `trace olevba` the
+    broken pip install and its fixes; `trace java` the inactive shim falling
+    through to pacman; `trace gh` Accepted; `trace nosuchcmd` exits 1;
+    `trace node --json` parses. Symlinks show their target.
+
+- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
+  Accepted table for a Duplicate, `winner` filled from what wins now and
+  `reason = "TODO"`; it prints only, never writes a file @claude
+  - **Observable check:** `path-dupes --accept node` prints a table that,
+    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
+    is not a Duplicate exits non-zero with a message.
+  - Observed on `node` (`sl0p`) 2026-12-05: `--accept node` prints
+    `[node]` / `winner = "mise"` / `reason = "TODO"` under a comment naming
+    who wins over whom and "already Accepted in …/node.toml"; written to a
+    temp `--accepted-dir`, `--json` shows `node` Accepted from that file
+    (likewise `uv`); `--accept restic` (one Provider) and
+    `--accept nosuch` exit 1 with a message.
+
 - [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
   (same real dir twice) and writable-by-others directories (idea from
-  pathlint's `lint`)
+  pathlint's `lint`) @claude
   - **Observable check:** with a PATH holding a missing dir, a dir listed
     twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
     `node` reports what it finds, or nothing.
+  - Observed on `node` (`sl0p`) 2026-12-05: a PATH with a missing dir, an
+    `o+w` dir, a `1777` dir, `/bin` after `/usr/bin`, an empty and a
+    relative entry reports each once (9 findings incl. the real PATH's own),
+    listed before the Duplicates; also relative/empty entries, beyond the
+    item's three. The real PATH reports one: `#41
+    /nix/var/nix/profiles/default/bin` missing (nix's default profile, unused
+    here). `--json` has `.path_lint`; exit code unchanged.
+
+- [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
+  (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
+  outside mise (`/usr/lib/node_modules` files pacman does not own) @claude
+  - **Observable check:** none of these exist on `node` (`sl0p`), so with
+    fake installs (via `CARGO_HOME`, `GOBIN`, a gem user dir and an npm
+    prefix in the scratchpad, put first on PATH) each shows as its own Bare
+    kind with the package name, a mise declaration (`cargo:`, `go:`, `gem:`,
+    `npm:`) and an uninstall; pacman-owned files under `/usr/lib/node_modules`
+    (e.g. `mermaid-cli`'s) stay pacman; the real report is unchanged.
+  - Observed on `node` (`sl0p`) 2026-12-05: fake `ripgrep` (cargo ledger),
+    `example.com/hello` (a real `go build` into `GOBIN`, package read with
+    `go version -m`), `rubocop` (gem wrapper; flagged broken — no
+    `/usr/bin/ruby3.3`) and `@acme/tool` (npm prefix) each show as their own
+    Bare kind with `cargo:`/`go:`/`gem:`/`npm:` and an uninstall; the gem
+    dir was injected by loading the script with `GEM_USER_DIRS` patched.
+    `trace mmdc` stays pacman `mermaid-cli`. The real report is **not**
+    unchanged: it gained one true finding, `npm agent-skill-manager`
+    (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
+    added to the cleanup item.
+
+## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
   **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
@@ -86,6 +123,11 @@ that same `*.md` rule and is never linked.
     `~/.local/bin/python3.11` → `uv python uninstall`; consider
     `python-preference = "only-system"` in `uv.toml` so uv uses mise's.
   - Prevent recurrence: `PIP_REQUIRE_VIRTUALENV=true`.
+  - `asm` / `agent-skill-manager` is a `sudo npm -g` install into `/usr`
+    (pacman's npm, not pacman-owned); `config/asm/skills.d` relies on it →
+    `npm:agent-skill-manager` in mise, then `sudo npm uninstall -g --prefix
+    /usr agent-skill-manager`. Also `/nix/var/nix/profiles/default/bin` is on
+    PATH but missing (PATH lint).
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech
   through verbatim — Teams masks profanity as `*******`, which renders as
