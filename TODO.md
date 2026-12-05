@@ -66,18 +66,18 @@ that same `*.md` rule and is never linked.
     (likewise `uv`); `--accept restic` (one Provider) and
     `--accept nosuch` exit 1 with a message.
 
+- [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
+  (same real dir twice) and writable-by-others directories (idea from
+  pathlint's `lint`) @claude
+  - **Observable check:** with a PATH holding a missing dir, a dir listed
+    twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
+    `node` reports what it finds, or nothing.
+
 ## Backlog
 
 - [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
   (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
   outside mise (`/usr/lib/node_modules` files pacman does not own)
-
-- [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
-  (same real dir twice) and writable-by-others directories (idea from
-  pathlint's `lint`)
-  - **Observable check:** with a PATH holding a missing dir, a dir listed
-    twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
-    `node` reports what it finds, or nothing.
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
   **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
