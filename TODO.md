@@ -59,6 +59,13 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
+  Accepted table for a Duplicate, `winner` filled from what wins now and
+  `reason = "TODO"`; it prints only, never writes a file
+  - **Observable check:** `path-dupes --accept node` prints a table that,
+    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
+    is not a Duplicate exits non-zero with a message.
+
 - [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
   on PATH in order, its Provider, the Winner, and the suggested fix — even when
   the Command is not a Duplicate (idea from pathlint's `trace`)

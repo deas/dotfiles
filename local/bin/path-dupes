@@ -3,30 +3,48 @@
 # the very PATH this tool is meant to inspect.
 """path-dupes - report Commands that more than one Provider puts on PATH.
 
-Walks the current $PATH. Every Command found in two or more places is
-attributed to its Providers: a mise tool (a global `npm -g` install inside
-mise's node counts as its own Provider), a pacman package, the nix profile,
-or an Unmanaged file nobody owns. A Command with two or more Providers is a
-Duplicate; the first on PATH is the Winner, the rest are Shadowed. Each
-Duplicate gets suggested fixes. Nothing is ever removed.
+Walks the current $PATH, finds every Command present in two or more places,
+says who put each copy there, and suggests which copy to drop. It only
+reports: nothing is ever removed or changed.
 
-Duplicates declared intentional are Accepted: TOML files in
-$XDG_CONFIG_HOME/path-dupes/accepted.d/ (layered by rcm tags), one table per
-Command or group of Commands:
+Terms
+  Command     an executable name as the shell resolves it: node, uv, claude.
+  Provider    where one copy comes from: a mise tool (an `npm -g` install
+              inside mise's node counts as its own), a pacman package, the
+              nix profile, or an Unmanaged file.
+  Unmanaged   a file on PATH no package manager owns (/usr/local/bin/uv,
+              scripts in ~/.local/bin).
+  Duplicate   a Command with two or more Providers.
+  Winner      the Provider first on PATH: the copy that actually runs.
+  Shadowed    any other Provider of a Duplicate.
+  Dependency  a pacman Provider other packages require; it cannot be
+              removed, so its Duplicate can only be Accepted.
+  Accepted    a Duplicate declared intentional (below). Still shown, dimmed,
+              but not counted, unless a different kind of Provider now wins.
+
+Reading the report
+  ▸           marks the Winner; the Shadowed Providers follow in PATH order.
+  →           a suggested fix, with the reason after `#`. Run it yourself.
+  !           an Accepted entry that no longer matches what wins.
+  Commands with identical Providers share one entry (python, python3, …).
+  mise shims whose tool is not active fall through to the next copy, so they
+  are listed once at the end rather than as Duplicates.
+
+Accepting a Duplicate
+  TOML files in ~/.config/path-dupes/accepted.d/*.toml (rcm links one per
+  tag there), one table per Command or group of Commands:
 
     [gh]
-    winner = "unmanaged"          # mise | nix | pacman | system | unmanaged
+    winner = "unmanaged"   # the Provider kind expected to win:
+                           # mise | nix | pacman | system | unmanaged
     reason = "~/.local/bin/gh wraps /usr/bin/gh"
 
     [python]
     commands = ["python", "python3"]   # defaults to the table's name
     winner = "mise"
-    reason = "..."
-
-An Accepted Duplicate is still shown, dimmed, unless its Winner changed.
+    reason = "mise python is the toolchain; pacman python is a Dependency"
 
 Exit status: 0 when every Duplicate is Accepted, 1 when any is not.
-Terms: see CONTEXT.md in the dotfiles repo.
 """
 
 import argparse
@@ -278,7 +296,9 @@ def load_accepted(dirs):
             for name, entry in data.items():
                 winner = entry.get("winner") if isinstance(entry, dict) else None
                 if winner not in KINDS:
-                    problems.append(f"{tilde(str(f))}: [{name}] needs winner = one of {', '.join(KINDS)}")
+                    problems.append(
+                        f"{tilde(str(f))}: [{name}] needs winner = one of {', '.join(KINDS)}, e.g.\n"
+                        f'    [{name}]\n    winner = "mise"\n    reason = "why this Duplicate is fine"')
                     continue
                 for cmd in entry.get("commands", [name]):
                     if cmd in accepted:
@@ -306,18 +326,21 @@ def suggestions(providers):
                        f"   # {declared_mise[0].name} declares it in mise")
         shadowed = [p for p in shadowed if p.kind != "mise"]
     if winner.kind == "unmanaged":
-        out.append(f"{sudo_for(winner.name)}rm {winner.name}   # or Accept it, if it wraps the others")
+        out.append(f"{sudo_for(winner.name)}rm {winner.name}   "
+                   "# no package owns it; or Accept it, if it wraps the others")
     for s in shadowed:
         if s.kind == "pacman":
             if s.required_by:
                 deps = ", ".join(s.required_by[:3]) + (", …" if len(s.required_by) > 3 else "")
-                out.append(f"Accept it: pacman {s.name} is a Dependency ({deps})")
+                out.append(f"Accept it   # pacman {s.name} is a Dependency of {deps}")
             elif winner.kind in ("mise", "nix"):
-                out.append(f"sudo pacman -Rs {s.name}")
+                out.append(f"sudo pacman -Rs {s.name}   # {winner.kind} {winner.name} wins; "
+                           "nothing requires the package")
             else:
                 out.append(f"review: pacman {s.name} is shadowed by {winner.kind} {winner.name}")
         elif s.kind == "unmanaged":
-            out.append(f"{sudo_for(s.name)}rm {s.name}")
+            out.append(f"{sudo_for(s.name)}rm {s.name}   # no package owns it; "
+                       f"{winner.kind} {winner.name} wins")
         elif s.kind in ("mise", "nix") and winner.kind in ("mise", "nix") and s.kind != winner.kind:
             m, n = (s, winner) if s.kind == "mise" else (winner, s)
             out.append(f"decide: drop {m.name} from {tilde(m.declared_in or 'mise')} "
@@ -387,13 +410,11 @@ def render(report, color):
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="path-dupes",
-        description="Report Commands that more than one Provider (mise, pacman, nix, "
-                    "Unmanaged files) puts on PATH, with suggested fixes. Removes nothing.",
-        epilog=f"Accepted Duplicates are read from {tilde(str(ACCEPTED_DIR))}/*.toml. "
-               "Exit 0 when every Duplicate is Accepted, 1 otherwise.")
+        description=__doc__.split("\n", 1)[1].strip(),
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true", help="one JSON document on stdout")
     ap.add_argument("--accepted-dir", action="append", metavar="DIR",
-                    help=f"read Accepted Duplicates from DIR instead (repeatable)")
+                    help=f"read Accepted Duplicates from DIR instead of {tilde(str(ACCEPTED_DIR))} (repeatable)")
     ap.add_argument("--no-color", action="store_true", help="no ANSI colours (also: NO_COLOR)")
     args = ap.parse_args(argv)
 
@@ -412,6 +433,7 @@ def main(argv=None):
         print()
     else:
         color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
+        dim = (lambda t: f"\033[2m{t}\033[0m") if color else (lambda t: t)
         body = render(report, color)
         if body:
             print(body + "\n")
@@ -420,6 +442,9 @@ def main(argv=None):
                   f"copy ({', '.join(stale[:6])}{', …' if len(stale) > 6 else ''}).\n"
                   "  → mise prune --dry-run   # then mise prune && mise reshim\n")
         print(f"{len(open_)} Duplicate(s), {len(report) - len(open_)} Accepted.")
+        if report:
+            print(dim("▸ Winner (runs)   dimmed: Accepted   → suggested fix, not run   "
+                      "path-dupes -h: terms and how to Accept"))
     return 1 if open_ else 0
 
 
