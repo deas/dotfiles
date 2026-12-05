@@ -39,6 +39,13 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
+  on PATH in order, its Provider, the Winner, and the suggested fix — even when
+  the Command is not a Duplicate (idea from pathlint's `trace`) @claude
+  - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
+    pacman in PATH order; `trace` on a single-Provider Command shows it alone;
+    an unknown Command exits non-zero.
+
 ## Backlog
 
 - [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
@@ -52,12 +59,6 @@ that same `*.md` rule and is never linked.
     pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
     is not a Duplicate exits non-zero with a message.
 
-- [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
-  on PATH in order, its Provider, the Winner, and the suggested fix — even when
-  the Command is not a Duplicate (idea from pathlint's `trace`)
-  - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
-    pacman in PATH order; `trace` on a single-Provider Command shows it alone;
-    an unknown Command exits non-zero.
 - [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
   (same real dir twice) and writable-by-others directories (idea from
   pathlint's `lint`)
