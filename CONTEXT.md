@@ -38,8 +38,12 @@ An executable name as the shell resolves it on `PATH` — `node`, `uv`, `claude`
 _Avoid_: tool, binary, package (a package may ship many Commands)
 
 **Provider**:
-One source a Command can come from: a single mise tool (the `node` tool's global npm bin counts as its own Provider), a pacman package, the nix profile, or an Unmanaged file.
+One source a Command can come from: a single mise tool (the `node` tool's global npm bin counts as its own Provider), a pacman package, the nix profile, a Bare install, or an Unmanaged file.
 _Avoid_: backend, source, installer
+
+**Bare**:
+Describes a Provider installed by a language package manager outside mise: `pip --user`, `uv tool`, pipx, or a Python that uv downloaded. Unlike Unmanaged files, a Bare install has an owner, and the fix is to declare it in mise and then uninstall it.
+_Avoid_: stray, loose, user-installed
 
 **Unmanaged**:
 A Provider for a file on `PATH` that no package manager owns, such as `/usr/local/bin/uv` or a script in `~/.local/bin`.

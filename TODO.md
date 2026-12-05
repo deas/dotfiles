@@ -57,7 +57,23 @@ that same `*.md` rule and is never linked.
     the system copy, so they are listed once, not as Duplicates.
     `RCM_PROFILE=desktop lsrc` links the tool and `base.toml`; not run there.
 
+- [ ] [P2] mise: `path-dupes` names Bare installs (`pip --user`, `uv tool`,
+  pipx, uv's own Pythons) as their own Providers, and lists every Bare install
+  on PATH once, flagging broken ones @claude
+  - Decided 2026-12-05: Bare is a Provider kind, not a note on Unmanaged;
+    open Bare installs do not change the exit code; Python installers only
+    (cargo/go/gem/npm outside mise go to Backlog).
+  - **Observable check (`node`, `sl0p`):** `f2py`, `numpy-config` and
+    `cffi-gen-src` show as `pip` Providers, not Unmanaged; the Bare footer
+    lists `oletools` as broken (python 3.13.16 is gone) with a mise `pipx:`
+    suggestion, and `python3.11` as a uv Python; `--json` carries them; exit
+    code unchanged (1, from the open Duplicates).
+
 ## Backlog
+
+- [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
+  (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
+  outside mise (`/usr/lib/node_modules` files pacman does not own)
 
 - [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
   Accepted table for a Duplicate, `winner` filled from what wins now and
