@@ -72,12 +72,25 @@ that same `*.md` rule and is never linked.
   - **Observable check:** with a PATH holding a missing dir, a dir listed
     twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
     `node` reports what it finds, or nothing.
+  - Observed on `node` (`sl0p`) 2026-12-05: a PATH with a missing dir, an
+    `o+w` dir, a `1777` dir, `/bin` after `/usr/bin`, an empty and a
+    relative entry reports each once (9 findings incl. the real PATH's own),
+    listed before the Duplicates; also relative/empty entries, beyond the
+    item's three. The real PATH reports one: `#41
+    /nix/var/nix/profiles/default/bin` missing (nix's default profile, unused
+    here). `--json` has `.path_lint`; exit code unchanged.
 
 ## Backlog
 
 - [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
   (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
   outside mise (`/usr/lib/node_modules` files pacman does not own)
+  - **Observable check:** none of these exist on `node` (`sl0p`), so with
+    fake installs (via `CARGO_HOME`, `GOBIN`, a gem user dir and an npm
+    prefix in the scratchpad, put first on PATH) each shows as its own Bare
+    kind with the package name, a mise declaration (`cargo:`, `go:`, `gem:`,
+    `npm:`) and an uninstall; pacman-owned files under `/usr/lib/node_modules`
+    (e.g. `mermaid-cli`'s) stay pacman; the real report is unchanged.
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
   **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,

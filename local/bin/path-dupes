@@ -34,6 +34,9 @@ Reading the report
   are listed once at the end rather than as Duplicates.
   Every Bare install on PATH is listed once at the end, Duplicate or not;
   `broken` means its script's interpreter no longer exists.
+  Problems with PATH itself come first: entries that are missing, listed
+  twice (the same real directory), writable by others, or relative (an
+  empty entry means the current directory).
 
 Accepting a Duplicate
   TOML files in ~/.config/path-dupes/accepted.d/*.toml (rcm links one per
@@ -176,6 +179,43 @@ def path_dirs():
         seen.add(real)
         dirs.append(d)
     return dirs
+
+
+def lint_path():
+    """Problems with the PATH entries themselves, in PATH order."""
+    import stat
+    findings, seen = [], {}
+    for i, d in enumerate(os.environ.get("PATH", "").split(os.pathsep), 1):
+        def add(problem):
+            findings.append({"position": i, "entry": d, "problem": problem})
+        if not d or not os.path.isabs(d):
+            add("relative: resolved against the current directory" if d
+                else "empty: means the current directory")
+            continue
+        if not os.path.isdir(d):
+            add("missing" if not os.path.exists(d) else "not a directory")
+            continue
+        real = os.path.realpath(d)
+        if real in seen:
+            add(f"duplicate of #{seen[real][0]} ({tilde(seen[real][1])})")
+            continue
+        seen[real] = (i, d)
+        try:
+            mode = os.stat(real).st_mode
+        except OSError:
+            continue
+        if mode & stat.S_IWOTH:
+            add("writable by others: anyone can plant a Command here"
+                + (" (sticky)" if mode & stat.S_ISVTX else ""))
+    return findings
+
+
+def render_lint(findings, color):
+    bold = (lambda x: f"\033[1m{x}\033[0m") if color else (lambda x: x)
+    lines = [bold(f"PATH problems: {len(findings)}")]
+    for f in findings:
+        lines.append(f"  #{f['position']:<3} {tilde(f['entry']) or '(empty)':<40} {f['problem']}")
+    return "\n".join(lines)
 
 
 def scan(dirs):
@@ -725,6 +765,7 @@ def main(argv=None):
             print(render_trace(t, color))
         return 0
 
+    lint = lint_path()
     dupes, stale = duplicates(found, finder)
     report = build(dupes, accepted)
     bare = bare_installs(found, finder)
@@ -734,12 +775,15 @@ def main(argv=None):
         json.dump({"duplicates": [{k: v for k, v in r.items() if not k.startswith("_")}
                                   for r in report],
                    "inactive_shims": stale,
+                   "path_lint": lint,
                    "bare": [dict(b.as_json(), commands=[os.path.basename(x) for x in b.paths],
                                  suggestions=bare_fixes(b)) for b in bare]},
                   sys.stdout, indent=2)
         print()
     else:
         dim = (lambda t: f"\033[2m{t}\033[0m") if color else (lambda t: t)
+        if lint:
+            print(render_lint(lint, color) + "\n")
         body = render(report, color)
         if body:
             print(body + "\n")
@@ -751,7 +795,8 @@ def main(argv=None):
             print(render_bare(bare, color) + "\n")
         broken = [b for b in bare if b.broken]
         print(f"{len(open_)} Duplicate(s), {len(report) - len(open_)} Accepted, "
-              f"{len(bare)} Bare install(s)" + (f", {len(broken)} broken." if broken else "."))
+              f"{len(bare)} Bare install(s)" + (f", {len(broken)} broken" if broken else "")
+              + (f", {len(lint)} PATH problem(s)." if lint else "."))
         if report:
             print(dim("▸ Winner (runs)   dimmed: Accepted   → suggested fix, not run   "
                       "path-dupes -h: terms and how to Accept"))
