@@ -59,6 +59,19 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
+  on PATH in order, its Provider, the Winner, and the suggested fix — even when
+  the Command is not a Duplicate (idea from pathlint's `trace`)
+  - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
+    pacman in PATH order; `trace` on a single-Provider Command shows it alone;
+    an unknown Command exits non-zero.
+- [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
+  (same real dir twice) and writable-by-others directories (idea from
+  pathlint's `lint`)
+  - **Observable check:** with a PATH holding a missing dir, a dir listed
+    twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
+    `node` reports what it finds, or nothing.
+
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
   **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
   2026-06-27) and pacman `uv`; `npm -g @anthropic-ai/claude-code` inside mise
