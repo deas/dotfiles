@@ -2,6 +2,10 @@
 # e.g. : just -d . -f ~/.justfile repomix
 # TODO: We likely want to introduce home dir setup via just. We may want to introduce a dedicated justfile for that
 
+# The repo's own directory, through the ~/.justfile symlink: justfile_directory()
+# is where just FOUND the file, which from $HOME is $HOME, not this repo.
+repo := parent_directory(canonicalize(justfile()))
+
 help:
   @just --list
 
@@ -14,7 +18,7 @@ git-sync:
 # alike. The rcrc recognizes which. Keep it non-interactive: provisioning runs
 # it with no tty, where a prompt is answered "no".
 rcm-sync:
-  cd "$HOME" && env RCRC="{{justfile_directory()}}/rcrc" rcup -v
+  cd "$HOME" && env RCRC="{{repo}}/rcrc" rcup -v
 
 # Remove dotfile symlinks left dangling by a source that moved or went away.
 # Split out of rcm-sync because it prompts. Sweeps $HOME, so read each one.
@@ -159,7 +163,7 @@ nix-sync:
   #!/usr/bin/env bash
   set -euo pipefail
   command -v nix >/dev/null || { echo "nix-sync: no nix on this machine — nothing to do"; exit 0; }
-  src="{{justfile_directory()}}/config/nix/env"
+  src="{{repo}}/config/nix/env"
   frags="$HOME/.config/nix/env/pkgs.d"
   build="$HOME/.local/state/dotfiles/nix-env"
   [ -d "$frags" ] || { echo "nix-sync: $frags missing — run 'just rcm-sync' first" >&2; exit 1; }
@@ -200,7 +204,7 @@ nix-update:
   # and a bare path makes nix auto-detect git and see only TRACKED files — on a
   # fresh checkout of these files that is an error, and after an edit it would
   # read the committed version rather than the one in front of you.
-  nix flake update --flake "path:{{justfile_directory()}}/config/nix/env"
+  nix flake update --flake "path:{{repo}}/config/nix/env"
   @just nix-sync
 
 # --- browser-harness ---------------------------------------------------------
