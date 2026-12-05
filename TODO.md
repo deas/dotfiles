@@ -39,6 +39,18 @@ that same `*.md` rule and is never linked.
     lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
     hook.
 
+- [ ] [P2] mise: `path-dupes` reports Commands with more than one Provider
+  on `PATH` (mise, pacman, nix, Unmanaged) and suggests which copy to drop @claude
+  - Glossary in `CONTEXT.md` (Command, Provider, Unmanaged, Duplicate, Winner,
+    Shadowed, Accepted, Dependency). Untagged `local/bin/path-dupes`, stdlib
+    Python; Accepted Duplicates in `config/path-dupes/accepted.d/*.toml`,
+    layered by tag. Report only — it never removes anything.
+  - **Observable check:** `just rcm-sync`; on `node` (this machine),
+    `path-dupes` lists at least `uv` (mise / Unmanaged `/usr/local/bin` /
+    pacman), `node` (mise / pacman `nodejs`, Dependency) and `claude` (two
+    mise Providers) and exits 1; `gh` shows as Accepted; `--json` parses with
+    `jq`; `git status` clean apart from the change. `desktop` still to be run.
+
 ## Backlog
 
 - [ ] [P3] transcripts: `vtt2md` passes Markdown metacharacters in speech

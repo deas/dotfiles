@@ -30,3 +30,37 @@ _Avoid_: chunk, section
 **Backchannel**:
 A Turn consisting only of a brief acknowledgement ("Ja.", "Mhm", "Okay") that does not take the floor.
 _Avoid_: filler, interjection
+
+### Duplicate tools (`path-dupes`)
+
+**Command**:
+An executable name as the shell resolves it on `PATH` — `node`, `uv`, `claude` — regardless of which package ships it.
+_Avoid_: tool, binary, package (a package may ship many Commands)
+
+**Provider**:
+One source a Command can come from: a single mise tool (the `node` tool's global npm bin counts as its own Provider), a pacman package, the nix profile, or an Unmanaged file.
+_Avoid_: backend, source, installer
+
+**Unmanaged**:
+A Provider for a file on `PATH` that no package manager owns, such as `/usr/local/bin/uv` or a script in `~/.local/bin`.
+_Avoid_: manual, orphan, untracked
+
+**Duplicate**:
+A Command with two or more Providers.
+_Avoid_: conflict, collision, clash
+
+**Winner**:
+The Provider of a Duplicate that comes first on `PATH`, so it is the one that runs.
+_Avoid_: active, primary
+
+**Shadowed**:
+Describes a Provider of a Duplicate that is not the Winner.
+_Avoid_: hidden, overridden, inactive
+
+**Accepted**:
+Describes a Duplicate declared intentional, with a reason. It is still reported, but not as a finding.
+_Avoid_: ignored, allowed, whitelisted
+
+**Dependency**:
+A pacman Provider that other installed packages require, so it cannot be removed and its Duplicate can only be Accepted.
+_Avoid_: system package (too broad), required
