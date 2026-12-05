@@ -39,6 +39,9 @@ Host h3-sl0p
 Host h3-devops
   HostName h3
   User devops
+Host c4d-devops
+  Hostname 5.222.31.118
+  User devops
 
 # Default for everything else (agent VMs, h0, h3, internet hosts): no forwarding.
 Host *
