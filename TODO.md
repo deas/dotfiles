@@ -45,6 +45,13 @@ that same `*.md` rule and is never linked.
   - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
     pacman in PATH order; `trace` on a single-Provider Command shows it alone;
     an unknown Command exits non-zero.
+  - Observed on `node` (`sl0p`) 2026-12-05: `trace uv` lists 4 PATH entries
+    — mise (install), mise shim (same Provider as #1), Unmanaged
+    `/usr/local/bin/uv`, pacman `uv` — with both fixes; `trace restic` shows
+    one Provider (install + shim), "not a Duplicate"; `trace olevba` the
+    broken pip install and its fixes; `trace java` the inactive shim falling
+    through to pacman; `trace gh` Accepted; `trace nosuchcmd` exits 1;
+    `trace node --json` parses. Symlinks show their target.
 
 ## Backlog
 

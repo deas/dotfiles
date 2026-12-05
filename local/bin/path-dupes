@@ -50,8 +50,12 @@ Accepting a Duplicate
     winner = "mise"
     reason = "mise python is the toolchain; pacman python is a Dependency"
 
+Explaining one Command
+  `path-dupes trace CMD` lists every copy of CMD on PATH in order, with its
+  Provider, which one wins, and the fixes, Duplicate or not.
+
 Exit status: 0 when every Duplicate is Accepted, 1 when any is not. Bare
-installs alone do not change it.
+installs alone do not change it. `trace` exits 1 when CMD is not on PATH.
 """
 
 import argparse
@@ -571,6 +575,73 @@ def render(report, color):
     return "\n\n".join(lines)
 
 
+def trace(cmd, found, finder, accepted):
+    """Every PATH entry for one Command, classified; None when it is not on PATH."""
+    paths = found.get(cmd)
+    if not paths:
+        return None
+    cl = Classifier({cmd: paths}, finder)
+    entries, providers, first_seen = [], {}, {}
+    for i, p in enumerate(paths, 1):
+        real = os.path.realpath(p)
+        entry = {"position": i, "path": p, "real": real, "provider": None, "note": None}
+        if real in first_seen:
+            entry["note"] = f"same file as #{first_seen[real]}"
+        else:
+            first_seen[real] = i
+            prov = cl.classify(cmd, p, paths)
+            if prov is None:
+                entry["note"] = "mise shim with no active tool: falls through to the next copy"
+            else:
+                if prov.key in providers:
+                    entry["note"] = f"same Provider as #{providers[prov.key][1]}"
+                prov = providers.setdefault(prov.key, (prov, i))[0]
+                prov.paths.append(p)
+                entry["provider"] = prov
+        entries.append(entry)
+    plist = [p for p, _ in providers.values()]
+    if len(plist) > 1:
+        r = build([(cmd, plist)], accepted)[0]
+        accepted_, note, fixes = r["accepted"], r["note"], r["suggestions"]
+    else:
+        accepted_, note = None, None
+        fixes = bare_fixes(plist[0]) if plist and plist[0].kind in BARE_KINDS else []
+    return {"command": cmd, "duplicate": len(plist) > 1,
+            "winner": plist[0].as_json() if plist else None,
+            "entries": entries, "accepted": accepted_, "note": note, "suggestions": fixes}
+
+
+def render_trace(t, color):
+    bold = (lambda x: f"\033[1m{x}\033[0m") if color else (lambda x: x)
+    dim = (lambda x: f"\033[2m{x}\033[0m") if color else (lambda x: x)
+    n = len({e["provider"].key for e in t["entries"] if e["provider"]})
+    state = ("Accepted Duplicate" if t["accepted"] else "Duplicate") if t["duplicate"] \
+        else "not a Duplicate"
+    lines = [bold(t["command"]) + f": {n} Provider(s), {state}"]
+    winner = next((e["provider"] for e in t["entries"] if e["provider"]), None)
+    for e in t["entries"]:
+        prov = e["provider"]
+        mark = "▸" if prov is winner and not e["note"] else " "
+        if prov and not e["note"]:
+            head = f"{prov.label():<40} {prov.detail()}"
+        elif prov:
+            head = dim(f"{prov.label()}  ({e['note']})")
+        else:
+            head = dim(e["note"])
+        lines.append(f"  {e['position']:>2} {mark} {head}")
+        where = tilde(e["path"])
+        if e["real"] != os.path.abspath(e["path"]):
+            where += f"  → {tilde(e['real'])}"
+        lines.append(f"       {where}")
+    if t["accepted"]:
+        lines.append(f"  Accepted: {t['accepted']['reason']}  ({t['accepted']['file']})")
+    if t["note"]:
+        lines.append(f"  ! {t['note']}")
+    for fix in t["suggestions"]:
+        lines.append(f"  → {fix}")
+    return "\n".join(lines)
+
+
 def render_bare(bare, color):
     bold = (lambda t: f"\033[1m{t}\033[0m") if color else (lambda t: t)
     lines = [bold(f"Bare installs (outside mise): {len(bare)}")]
@@ -593,7 +664,12 @@ def main(argv=None):
     ap.add_argument("--accepted-dir", action="append", metavar="DIR",
                     help=f"read Accepted Duplicates from DIR instead of {tilde(str(ACCEPTED_DIR))} (repeatable)")
     ap.add_argument("--no-color", action="store_true", help="no ANSI colours (also: NO_COLOR)")
+    ap.add_argument("action", nargs="?", choices=["trace"], help="trace: explain one Command")
+    ap.add_argument("command", nargs="?", metavar="CMD", help="the Command to trace")
     args = ap.parse_args(argv)
+    if (args.action == "trace") != bool(args.command):
+        ap.error("use: path-dupes trace CMD")
+    color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
 
     accepted, problems = load_accepted(args.accepted_dir or [ACCEPTED_DIR])
     for p in problems:
@@ -601,6 +677,20 @@ def main(argv=None):
 
     found = scan(path_dirs())
     finder = BareFinder()
+    if args.action == "trace":
+        t = trace(args.command, found, finder, accepted)
+        if t is None:
+            print(f"path-dupes: {args.command}: not on PATH", file=sys.stderr)
+            return 1
+        if args.json:
+            out = dict(t, entries=[dict(e, provider=e["provider"].as_json() if e["provider"] else None)
+                                   for e in t["entries"]])
+            json.dump(out, sys.stdout, indent=2)
+            print()
+        else:
+            print(render_trace(t, color))
+        return 0
+
     dupes, stale = duplicates(found, finder)
     report = build(dupes, accepted)
     bare = bare_installs(found, finder)
@@ -615,7 +705,6 @@ def main(argv=None):
                   sys.stdout, indent=2)
         print()
     else:
-        color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
         dim = (lambda t: f"\033[2m{t}\033[0m") if color else (lambda t: t)
         body = render(report, color)
         if body:
