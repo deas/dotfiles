@@ -80,17 +80,17 @@ that same `*.md` rule and is never linked.
     /nix/var/nix/profiles/default/bin` missing (nix's default profile, unused
     here). `--json` has `.path_lint`; exit code unchanged.
 
-## Backlog
-
 - [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
   (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
-  outside mise (`/usr/lib/node_modules` files pacman does not own)
+  outside mise (`/usr/lib/node_modules` files pacman does not own) @claude
   - **Observable check:** none of these exist on `node` (`sl0p`), so with
     fake installs (via `CARGO_HOME`, `GOBIN`, a gem user dir and an npm
     prefix in the scratchpad, put first on PATH) each shows as its own Bare
     kind with the package name, a mise declaration (`cargo:`, `go:`, `gem:`,
     `npm:`) and an uninstall; pacman-owned files under `/usr/lib/node_modules`
     (e.g. `mermaid-cli`'s) stay pacman; the real report is unchanged.
+
+## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
   **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
