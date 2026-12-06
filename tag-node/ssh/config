@@ -6,13 +6,12 @@
 # Kept above the Host blocks: an Include after one inherits its context.
 Include config.d/*
 
-# h0's herdr-core drives h3 as the unprivileged seat, same alias as the
-# desktop's (`hc machine add h3-sl0p` there names it `h3-sl0p`). By plain name:
-# h3 is on h0's LAN but not in h0's tailnet view. Deliberately NO h3-devops
-# here — anything running as sl0p on h0 could use it, and devops has
-# passwordless sudo; that alias lives only on the desktops.
+# h0's herdr-core drives h3 as devops, same alias as the desktop's
+# (`hc machine add h3-devops` names it `h3-devops`). By plain name: h3 is on
+# h0's LAN but not in h0's tailnet view. Mind the reach: anything running as
+# the seat on h0 can use this alias, and devops has passwordless sudo on h3.
 #
-# IdentitiesOnly: the seat reaches h3 as ITSELF. Without it, a session that
+# IdentitiesOnly: the seat reaches h3 with its OWN key. Without it, a session that
 # arrived with a forwarded agent offers the operator's keys first and lands on
 # h3 as the operator (ADR-0048: a forwarded principal is a session, never the
 # seat). The file is the seat's own key, whichever seat reads this.
