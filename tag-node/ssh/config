@@ -16,8 +16,8 @@ Include config.d/*
 # arrived with a forwarded agent offers the operator's keys first and lands on
 # h3 as the operator (ADR-0048: a forwarded principal is a session, never the
 # seat). The file is the seat's own key, whichever seat reads this.
-Host h3-sl0p
+Host h3-devops
   HostName h3
-  User sl0p
+  User devops
   IdentityFile ~/.ssh/id_ed25519
   IdentitiesOnly yes
