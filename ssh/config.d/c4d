@@ -1,0 +1,4 @@
+# c4d, by public address. Shared by every profile via `Include config.d/*`.
+Host c4d-devops
+  HostName 5.222.31.118
+  User devops

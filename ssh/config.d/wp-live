@@ -1,0 +1,11 @@
+# The four WordPress sites' live host (web-default, Hetzner), meant to be named
+# by SITE_LIVE_SSH=wp-live in their site.env so a host move is this one edit.
+# Shared by every profile via `Include config.d/*`.
+#
+# By tailnet ADDRESS, not name: h0 runs with accept-dns off, so
+# web-default.taild36b8.ts.net does not resolve there; the address works on
+# desktops too. Stable for as long as web-default is not re-enrolled. Public
+# ssh there is being closed (sovera1gn-n0des ADR-0052).
+Host wp-live
+  HostName 100.100.20.87
+  User devops

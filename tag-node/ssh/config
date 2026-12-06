@@ -2,6 +2,10 @@
 # The desktop's forwarding policy is not restated; ssh's defaults already
 # forward nothing.
 
+# Fragments shared with every profile (ssh/config.d/ in the untagged root).
+# Kept above the Host blocks: an Include after one inherits its context.
+Include config.d/*
+
 # h0's herdr-core drives h3 as the unprivileged seat, same alias as the
 # desktop's (`hc machine add h3-sl0p` there names it `h3-sl0p`). By plain name:
 # h3 is on h0's LAN but not in h0's tailnet view. Deliberately NO h3-devops
@@ -17,11 +21,3 @@ Host h3-sl0p
   User sl0p
   IdentityFile ~/.ssh/id_ed25519
   IdentitiesOnly yes
-
-# The four WordPress sites' live host (web-default, Hetzner), the same alias
-# as tag-desktop's. By tailnet ADDRESS, not name: h0 runs with accept-dns off,
-# so web-default.taild36b8.ts.net does not resolve there. The address is stable
-# for as long as web-default is not re-enrolled.
-Host wp-live
-  HostName 100.100.20.87
-  User devops
