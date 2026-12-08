@@ -174,6 +174,15 @@ that same `*.md` rule and is never linked.
     copies its tree and `readlink` on the Lane's `wordpress/wp-content/db.php`
     shows the container path.
 
+- [ ] [P2] lane: find a make `lane-setup` without running anything (d34s Lanes
+  plan, ticket 10) @claude
+  - `make -n <target>` still runs recipe lines that mention `$(MAKE)`, so
+    sovera1gn's recursive `lane-setup` failed the dry run and `lane new`
+    reported "no lane-setup". Targets now come from make's rule database.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; once
+    sovera1gn's `.lane` is on `dev`, `lane new sovera1gn-n0des x` prints
+    `make lane-setup` and ends with "Lane ready".
+
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).

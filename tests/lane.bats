@@ -75,6 +75,18 @@ EOF
   [ -e "$LANE_ROOT/demo/x/.setup-ran" ]
 }
 
+@test "new finds a make lane-setup that recurses into a dir it creates" {
+  fixture demo none
+  local dir=$LANE_PROJECTS/demo
+  printf 'lane-setup:\n\tmkdir -p sub && printf "inner:\\n\\ttouch ../.setup-ran\\n" >sub/Makefile\n\t$(MAKE) -C sub inner\n' >"$dir/Makefile"
+  printf '/sub/\n' >>"$dir/.gitignore"
+  git -C "$dir" add -A
+  git -C "$dir" commit --quiet -m make
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ -e "$LANE_ROOT/demo/x/.setup-ran" ]
+}
+
 @test "new works for a repo without lane-setup, and says so" {
   fixture demo none
   run --separate-stderr "$LANE" new demo x

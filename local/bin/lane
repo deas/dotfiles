@@ -140,7 +140,10 @@ check_lane_name() {
     die "lane name '$1': use lower-case letters, digits and dashes"
 }
 
-# Run the repo's entry point <name> inside <dir>, if it has one.
+# Run the repo's entry point <name> inside <dir>, if it has one. A make
+# target is found in make's rule database (-p of the recipe-less .DEFAULT),
+# not with `make -n <name>`: -n still runs recipe lines that mention
+# $(MAKE), and one failing there would read as "no such target".
 run_entry() {
   local dir=$1 name=$2
   (
@@ -150,7 +153,7 @@ run_entry() {
       say "just $name"
       just "$name"
     elif [ -n "$(ls GNUmakefile makefile Makefile 2>/dev/null)" ] &&
-         make -n "$name" >/dev/null 2>&1; then
+         grep -q "^$name:" <<<"$(make -npq .DEFAULT 2>/dev/null || true)"; then
       say "make $name"
       make "$name"
     elif command -v mise >/dev/null &&
