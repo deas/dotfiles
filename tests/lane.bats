@@ -561,3 +561,86 @@ running() {
   [ "$status" -ne 0 ]
   [[ $output == *"Main checkout"* ]]
 }
+
+# --- lane prune ---------------------------------------------------------------
+
+@test "prune removes a clean, merged Lane and keeps dirty and unmerged ones, saying why" {
+  fixture demo none
+  "$LANE" new demo done >/dev/null 2>&1
+  "$LANE" new demo dirty >/dev/null 2>&1
+  "$LANE" new demo open >/dev/null 2>&1
+  touch "$LANE_ROOT/demo/dirty/new-file"
+  git -C "$LANE_ROOT/demo/open" commit --quiet --allow-empty -m "work"
+  run "$LANE" prune --min-age 0
+  [ "$status" -eq 0 ]
+  [ ! -e "$LANE_ROOT/demo/done" ]
+  ! git -C "$LANE_PROJECTS/demo" show-ref --verify --quiet refs/heads/feature-done
+  [ -d "$LANE_ROOT/demo/dirty" ]
+  [ -d "$LANE_ROOT/demo/open" ]
+  [[ $output == *"kept demo/dirty: uncommitted changes"* ]]
+  [[ $output == *"kept demo/open: not merged into main"* ]]
+  [[ $output == *"removed 1 Lane(s), kept 2"* ]]
+}
+
+@test "prune runs lane-teardown through lane rm" {
+  fixture demo
+  "$LANE" new demo x >/dev/null 2>&1
+  run "$LANE" prune --min-age 0
+  [ "$status" -eq 0 ]
+  [ -f "$BATS_TEST_TMPDIR/teardown-ran" ]
+  [ ! -e "$LANE_ROOT/demo/x" ]
+}
+
+@test "prune -n lists what it would remove and removes nothing" {
+  fixture demo none
+  "$LANE" new demo x >/dev/null 2>&1
+  run "$LANE" prune -n --min-age 0
+  [ "$status" -eq 0 ]
+  [[ $output == *"would remove demo/x"* ]]
+  [ -d "$LANE_ROOT/demo/x" ]
+}
+
+@test "prune keeps a Lane changed within --min-age, which defaults to an hour" {
+  fixture demo none
+  "$LANE" new demo x >/dev/null 2>&1
+  run "$LANE" prune
+  [ "$status" -eq 0 ]
+  [[ $output == *"kept demo/x: a file changed in the last 60 minutes"* ]]
+  [ -d "$LANE_ROOT/demo/x" ]
+  find "$LANE_ROOT/demo/x" -path "$LANE_ROOT/demo/x/.git" -prune -o -exec touch -d '2 hours ago' {} +
+  run "$LANE" prune
+  [ "$status" -eq 0 ]
+  [ ! -e "$LANE_ROOT/demo/x" ]
+}
+
+@test "prune keeps a Lane some process has as its working directory" {
+  [ -d /proc/self ] || skip "no /proc"
+  fixture demo none
+  "$LANE" new demo x >/dev/null 2>&1
+  mkdir "$LANE_ROOT/demo/x/sub"
+  (cd "$LANE_ROOT/demo/x/sub" && exec sleep 30) 3>&- &
+  local pid=$!
+  run "$LANE" prune --min-age 0
+  kill "$pid"
+  [ "$status" -eq 0 ]
+  [[ $output == *"kept demo/x: a process is working in it"* ]]
+  [ -d "$LANE_ROOT/demo/x" ]
+}
+
+@test "prune keeps a Lane not on feature-<lane>, and limits itself to one repo when named" {
+  fixture demo none
+  fixture other none
+  "$LANE" new demo x >/dev/null 2>&1
+  git -C "$LANE_ROOT/demo/x" switch --quiet -c something-else
+  "$LANE" new other y >/dev/null 2>&1
+  run "$LANE" prune --min-age 0 demo
+  [ "$status" -eq 0 ]
+  [[ $output == *"kept demo/x: on something-else, not feature-x"* ]]
+  [ -d "$LANE_ROOT/other/y" ]
+}
+
+@test "prune refuses a bad --min-age" {
+  run "$LANE" prune --min-age soon
+  [ "$status" -ne 0 ]
+  [[ $output == *"--min-age needs a number"* ]]
+}

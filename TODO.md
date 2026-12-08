@@ -100,6 +100,19 @@ that same `*.md` rule and is never linked.
     (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
     added to the cleanup item.
 
+- [ ] [P2] lane: `lane prune` clears Lanes no session will remove (follows
+  the d34s Lanes plan) @claude
+  - Claude Code runs its remove hook only when an interactive session exits,
+    so Lanes of `claude -p` runs and subagents stay. `lane prune [-n]
+    [--min-age <minutes>] [<repo>]` runs `lane rm` on each Lane that is
+    clean, merged and on `feature-<lane>`, but keeps one that a process has
+    as its working directory or in which a file changed within
+    `--min-age` (60) minutes, and says why each Lane stays.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes,
+    including the seven prune tests; after a headless `claude -p --worktree
+    x` in d34s and an hour, `lane prune` removes `d34s/x`, and `lane prune
+    -n` before then keeps it for its recent change.
+
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).

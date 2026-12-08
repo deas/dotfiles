@@ -22,6 +22,11 @@
 #   lane teardown [<dir>]    run the repo's lane-teardown and remove the
 #                            Lane's containers, volumes and networks; the
 #                            worktree and branch stay for that tool to remove
+#   lane prune [-n] [--min-age <minutes>] [<repo>]
+#                            lane rm every Lane that is clean, merged, on
+#                            feature-<lane>, not any process's working
+#                            directory and untouched for <minutes> (60);
+#                            -n only lists them; says why each other stays
 #   lane ls  [<repo>]        list Lanes: repo, lane, branch, and whether
 #                            each is clean, merged and pushed
 #   lane project [<dir>]     print the compose project name of the Lane or
@@ -80,6 +85,14 @@
 #
 # In `lane ls`, merged is as above, and pushed is "yes" when every commit of
 # the branch is on a remote or in the main branch, else "no(<count>)".
+#
+# Claude Code runs its remove hook only when an interactive session exits,
+# so Lanes of headless `claude -p` runs and of subagents outlive them.
+# `lane prune` removes those that `lane rm` would, but a Lane that was just
+# created is clean and merged too, while its agent may still be at work. So
+# it also keeps a Lane any process has as its working directory (on Linux,
+# from /proc; a subagent works from its parent's directory and is not seen)
+# and a Lane in which any file changed in the last --min-age minutes.
 #
 # Worktrunk (wt) drives the same Lanes: config/worktrunk/config.toml puts
 # its worktrees at the Lane path and calls `lane setup` from its pre-start
@@ -502,6 +515,80 @@ cmd_rm() {
   say "removed Lane $repo/$name and branch $branch"
 }
 
+# 0 if a process we can see has its working directory in <dir>.
+in_use() {
+  local dir=$1 cwd p
+  for p in /proc/[0-9]*/cwd; do
+    cwd=$(readlink "$p" 2>/dev/null) || continue
+    case $cwd in "$dir" | "$dir"/*) return 0 ;; esac
+  done
+  return 1
+}
+
+# 0 if a file in <dir> changed in the last <minutes>.
+recently_touched() {
+  local dir=$1 min=$2
+  [ "$min" -gt 0 ] || return 1
+  [ -n "$(find "$dir" -path "$dir/.git" -prune -o -mmin "-$min" -print -quit 2>/dev/null)" ]
+}
+
+cmd_prune() {
+  local dry=0 min=60 where=$root dir main base branch name why
+  local removed=0 kept=0 dirs
+  while [ $# -gt 0 ]; do
+    case $1 in
+      -n) dry=1; shift ;;
+      --min-age)
+        [ $# -ge 2 ] && [[ $2 =~ ^[0-9]+$ ]] || die "--min-age needs a number of minutes"
+        min=$2; shift 2 ;;
+      -*) usage ;;
+      *) break ;;
+    esac
+  done
+  [ $# -le 1 ] || usage
+  [ $# -eq 0 ] || where=$root/$(basename "$1")
+  if [ $# -eq 0 ]; then dirs=("$where"/*/*); else dirs=("$where"/*); fi
+  for dir in "${dirs[@]}"; do
+    if [ ! -d "$dir" ] || ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+      continue
+    fi
+    dir=$(cd "$dir" && pwd -P)
+    name=$(basename "$dir")
+    main=$(dirname "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)")
+    branch=$(git -C "$dir" branch --show-current)
+    why=""
+    if [ "$branch" != "feature-$name" ]; then
+      why="on ${branch:-a detached HEAD}, not feature-$name; remove it by hand"
+    elif ! base=$(main_branch "$main" 2>/dev/null); then
+      why="cannot tell the main branch of $main"
+    elif [ -n "$(git -C "$dir" status --porcelain)" ]; then
+      why="uncommitted changes"
+    elif ! is_merged "$main" "$branch" "$base"; then
+      why="not merged into $base"
+    elif in_use "$dir"; then
+      why="a process is working in it"
+    elif recently_touched "$dir" "$min"; then
+      why="a file changed in the last $min minutes"
+    fi
+    if [ -n "$why" ]; then
+      say "kept $(basename "$main")/$name: $why"
+      kept=$((kept + 1))
+    elif [ "$dry" = 1 ]; then
+      say "would remove $(basename "$main")/$name"
+      removed=$((removed + 1))
+    elif "$0" rm "$main" "$name"; then
+      removed=$((removed + 1))
+    else
+      kept=$((kept + 1))
+    fi
+  done
+  if [ "$dry" = 1 ]; then
+    say "would remove $removed Lane(s), keeping $kept"
+  else
+    say "removed $removed Lane(s), kept $kept"
+  fi
+}
+
 [ $# -ge 1 ] || usage
 sub=$1; shift
 case $sub in
@@ -510,6 +597,7 @@ case $sub in
   setup) cmd_setup "$@" ;;
   teardown) cmd_teardown "$@" ;;
   ls) cmd_ls "$@" ;;
+  prune) cmd_prune "$@" ;;
   project) cmd_project "$@" ;;
   compose) cmd_compose "$@" ;;
   -h|--help|help) usage ;;
