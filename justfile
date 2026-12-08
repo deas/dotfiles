@@ -9,6 +9,10 @@ repo := parent_directory(canonicalize(justfile()))
 help:
   @just --list
 
+# Run the bats suites for this repo's own tools (tests/ is rcm-excluded).
+test:
+  bats {{repo}}/tests
+
 # git sync
 git-sync:
   git pull

@@ -100,6 +100,17 @@ that same `*.md` rule and is never linked.
     (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
     added to the cleanup item.
 
+- [ ] [P2] lane: `lane new` / `lane rm`, the tracer bullet of the d34s Lanes
+  plan (ticket 02) @claude
+  - A Lane is a worktree under `~/projects/.agents/worktrees/<repo>/<lane>` on
+    `feature-<lane>`, created from the main branch; the repo's `lane-setup` /
+    `lane-teardown` (just, make or mise) run on create and remove.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite; `lane new d34s smoke` prints a path under the Lane root and
+    `git -C ~/projects/d34s worktree list` shows it on `feature-smoke`;
+    `lane rm d34s smoke` leaves neither the directory nor the branch;
+    `git check-ignore` reports a file under `.agents/worktrees/` as ignored.
+
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).

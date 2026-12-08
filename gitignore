@@ -17,3 +17,6 @@ rerun.txt
 tags
 tmp/**/*
 **/.claude/settings.local.json
+# Lanes: agents' worktrees, outside every checkout (d34s docs/lanes.md).
+# Only worktrees/: some repos track .agents/ itself (skills).
+.agents/worktrees/
