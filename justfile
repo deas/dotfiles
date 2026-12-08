@@ -50,6 +50,35 @@ atuin-agents:
   [ ${#agents[@]} -gt 0 ] || { echo "no supported agent installed"; exit 0; }
   atuin setup --only --no-import --agent-history --agents "$(IFS=,; echo "${agents[*]}")"
 
+# Worktrunk's plugin for the agents other than Claude Code (which s0u gets
+# from config/s0u/overlay.d/00-base.yml): the 🤖/💬 activity markers in
+# `wt list`, plus the /worktrunk skill where the agent takes skills. Only
+# agents installed here are touched. `wt` writes its own copy of the plugin,
+# and a re-run rewrites a copy that differs, so the files follow the pacman
+# `wt`. Antigravity's comes from GitHub instead: added when missing, fetched
+# again only with `refresh` (`just upgrade` passes it).
+
+# Install Worktrunk's plugin into the other agents installed here
+wt-agents mode="":
+  #!/usr/bin/env bash
+  set -uo pipefail
+  command -v wt >/dev/null || { echo "wt-agents: no wt, skipped"; exit 0; }
+  failed=()
+  for a in codex opencode pi omp; do
+    command -v "$a" >/dev/null || continue
+    echo "wt-agents: $a"
+    wt -y config plugins "$a" install </dev/null || failed+=("$a")
+  done
+  if command -v agy >/dev/null; then
+    if [ "{{mode}}" = refresh ] || ! agy plugin list 2>/dev/null | grep -q '^- worktrunk '; then
+      echo "wt-agents: agy"
+      agy plugin install https://github.com/max-sixty/worktrunk </dev/null >/dev/null || failed+=(agy)
+    else
+      echo "wt-agents: agy already has worktrunk"
+    fi
+  fi
+  [ ${#failed[@]} -eq 0 ] || { echo "wt-agents: failed: ${failed[*]}" >&2; exit 1; }
+
 # Create a repomix output file
 [no-cd]
 repomix:
@@ -101,10 +130,15 @@ provision *args:
   mise exec -- ansible-galaxy collection install --force -p "$ANSIBLE_COLLECTIONS_PATH" \
     "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
   mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home {{args}}
+  # What s0u does not reach: Worktrunk's plugin for the other agents. A
+  # failure there is reported, it does not fail the provision.
+  "{{just_executable()}}" --justfile "{{justfile()}}" wt-agents \
+    || echo "provision: wt-agents failed (run \`just wt-agents\`)" >&2
 
 # The upgrade sweep: what `provision` installs but never moves, because nothing
 # here pins it. The agent skills that track a branch (`asm update`), every
-# installed Claude Code plugin, and the hermes gateway, which upgrades itself
+# installed Claude Code plugin, Worktrunk's plugin for the other agents
+# (`wt-agents refresh`), and the hermes gateway, which upgrades itself
 # (`hermes update`: snapshot, rollback, config migration, restart). Tools are
 # not swept: the mise pins are this repo's, so bumping one is an edit here.
 # Each step probes for its tool and one failing step does not stop the next.
@@ -132,6 +166,8 @@ upgrade:
   else
     echo "upgrade: no claude or no installed plugins, plugins skipped"
   fi
+  echo "upgrade: worktrunk plugins of the other agents"
+  "{{just_executable()}}" --justfile "{{justfile()}}" wt-agents refresh || failed+=(wt-agents)
   if [ -x "$HOME/.local/bin/hermes" ]; then
     if "$HOME/.local/bin/hermes" update --check | grep -q 'Up to date'; then
       echo "upgrade: hermes is up to date"

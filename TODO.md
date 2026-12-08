@@ -27,6 +27,20 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] agents: every seat gets Worktrunk's agent plugins
+  (worktrunk.dev/claude-code): Claude Code's `worktrunk@worktrunk`, declared
+  in `config/s0u/overlay.d/00-base.yml`, and for codex, opencode, pi, omp and
+  agy wherever installed, `just wt-agents` (run by `provision`; `upgrade`
+  refetches agy's) @claude
+  - Observable check: after `just provision`, `~/.claude/settings.json`
+    enables `worktrunk@worktrunk` and lists the `worktrunk` marketplace, and
+    `claude plugin list` shows it enabled; `just wt-agents` writes
+    `~/.config/opencode/plugins/worktrunk.ts`, `~/.pi/agent/extensions/` and
+    `~/.omp/agent/hooks/pre/` copies, `agy plugin list` shows `worktrunk`, and
+    a second run changes nothing; an agent session in a git repo sets 🤖 in
+    `wt list` and clears it on exit. Run on this account's profile only; the
+    other seats get it at their next provision.
+
 - [ ] [P2] bash: full `mise activate bash` in tag-node's 60-deas.sh, so
   interactive non-login shells load per-directory mise `[env]` @claude
   - From the sovera1gn-n0des session (2026-11-12): herdr-core.service starts
@@ -102,6 +116,10 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P3] hermes: Worktrunk activity markers for hermes sessions. Worktrunk
+  ships no hermes plugin; its "Agent CLIs without a plugin" table maps session
+  start/turn end/session end to `wt config state marker set 🤖` / `set 💬` /
+  `clear`. Only worth it if hermes sessions run in a worktree; check that first.
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
   **Needs a human decision** per line: `/usr/local/bin/uv{,x}` (root-owned,
   2026-06-27) and pacman `uv`; `npm -g @anthropic-ai/claude-code` inside mise
