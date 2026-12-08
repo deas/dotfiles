@@ -153,6 +153,16 @@ that same `*.md` rule and is never linked.
     whose cwd is under `~/projects/.agents/worktrees/<repo>/`, and `lane ls`
     lists it.
 
+- [ ] [P2] lane: a repo's own base branch, and a faster copy (d34s Lanes plan,
+  ticket 08) @claude
+  - A committed `.lane` (git-config syntax, `[lane] base = dev`) names the
+    branch Lanes are cut from and merged into, for repos on feature-* → dev →
+    main. `lane new` copies the `.worktreeinclude` files in one batched `cp`.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; in
+    ein-bild-wordpress, once its `.lane` is on `dev`, `lane new
+    ein-bild-wordpress x` cuts `feature-x` from `dev` and copies its ~15k
+    WordPress files in about a second.
+
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).

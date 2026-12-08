@@ -212,6 +212,54 @@ include_fixture() {
 
 # --- lane ls and safe removal -----------------------------------------------
 
+# Give the fixture repo <name> a dev branch one commit ahead of main, named
+# as its Lane base in a committed .lane file.
+dev_base() {
+  local dir=$LANE_PROJECTS/$1
+  printf '[lane]\n\tbase = dev\n' >"$dir/.lane"
+  git -C "$dir" add .lane
+  git -C "$dir" commit --quiet -m "lane base"
+  git -C "$dir" branch dev
+  git -C "$dir" switch --quiet dev
+  git -C "$dir" commit --quiet --allow-empty -m "on dev"
+  git -C "$dir" switch --quiet main
+}
+
+@test "new cuts the Lane from the base branch .lane names" {
+  fixture demo none
+  dev_base demo
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$LANE_ROOT/demo/x" rev-parse HEAD)" = "$(git -C "$LANE_PROJECTS/demo" rev-parse dev)" ]
+}
+
+@test "rm counts a Lane merged into the .lane base as merged, and one merged only into main as not" {
+  fixture demo none
+  dev_base demo
+  "$LANE" new demo x >/dev/null 2>&1
+  "$LANE" new demo y >/dev/null 2>&1
+  git -C "$LANE_ROOT/demo/x" commit --quiet --allow-empty -m "work x"
+  git -C "$LANE_ROOT/demo/y" commit --quiet --allow-empty -m "work y"
+  git -C "$LANE_PROJECTS/demo" switch --quiet dev
+  git -C "$LANE_PROJECTS/demo" merge --quiet --no-ff -m "Merge x" feature-x
+  git -C "$LANE_PROJECTS/demo" switch --quiet main
+  git -C "$LANE_PROJECTS/demo" merge --quiet --no-ff -m "Merge y" feature-y
+  run "$LANE" rm demo x
+  [ "$status" -eq 0 ]
+  run "$LANE" rm demo y
+  [ "$status" -ne 0 ]
+  [[ $output == *"not merged into dev"* ]]
+}
+
+@test "new refuses a .lane base branch that does not exist" {
+  fixture demo none
+  printf '[lane]\n\tbase = nope\n' >"$LANE_PROJECTS/demo/.lane"
+  run "$LANE" new demo x
+  [ "$status" -ne 0 ]
+  [[ $output == *"base branch nope"* ]]
+  [ ! -e "$LANE_ROOT/demo/x" ]
+}
+
 # Give the fixture repo <name> a bare origin with main pushed and origin/HEAD set.
 with_origin() {
   local dir=$LANE_PROJECTS/$1

@@ -3,8 +3,8 @@
 #
 # A Lane is one agent's isolated place to work on one branch of one repo:
 # a git worktree at <root>/<repo>/<lane> on branch feature-<lane>, created
-# from the repo's main branch. The human keeps the Main checkout; Lanes live
-# outside every checkout so they inherit none of its config, .env or agent
+# from the repo's main branch, or from the base its .lane file names. The
+# human keeps the Main checkout; Lanes live outside every checkout so they inherit none of its config, .env or agent
 # instructions. The process and the per-repo contract are in the d34s repo,
 # docs/lanes.md; the location is its ADR 0001.
 #
@@ -27,6 +27,15 @@
 # <repo> is a checkout's directory name under $LANE_PROJECTS, or a path to
 # a Main checkout anywhere (such as ~/dotfiles). <lane> is lower-case letters,
 # digits and dashes, so it can be part of a compose project name.
+#
+# A repo whose integration branch is not its main branch (feature-* -> dev
+# -> main) names it in a committed .lane file at its root, in git-config
+# syntax:
+#
+#   [lane]
+#     base = dev
+#
+# Lanes are then cut from that branch, and merged means merged into it.
 #
 # Setup and teardown are the repo's own: a `lane-setup` / `lane-teardown`
 # recipe in its justfile, else a target in its Makefile, else a mise task.
@@ -101,9 +110,16 @@ main_checkout() {
   printf '%s\n' "$dir"
 }
 
-# The repo's main branch: what origin/HEAD points at, else main, else master.
+# The branch Lanes are cut from and merged into: the repo's `lane.base` in
+# the .lane file of its Main checkout, else what origin/HEAD points at, else
+# main, else master.
 main_branch() {
   local dir=$1 b
+  if [ -f "$dir/.lane" ] && b=$(git config -f "$dir/.lane" lane.base); then
+    git -C "$dir" show-ref --verify --quiet "refs/heads/$b" ||
+      die "$dir/.lane names base branch $b, which does not exist"
+    printf '%s\n' "$b"; return
+  fi
   if b=$(git -C "$dir" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null); then
     b=${b#origin/}
     if git -C "$dir" show-ref --verify --quiet "refs/heads/$b"; then
@@ -149,16 +165,18 @@ run_entry() {
 # Copy from <main> into <path> the gitignored, untracked files that match
 # the Lane's .worktreeinclude.
 copy_includes() {
-  local main=$1 path=$2 list f n=0
+  local main=$1 path=$2 list files n
   list=$path/.worktreeinclude
   [ -f "$list" ] || list=$main/.worktreeinclude
   [ -f "$list" ] || return 0
-  while IFS= read -r -d '' f; do
-    mkdir -p "$path/$(dirname "$f")"
-    cp -pL "$main/$f" "$path/$f"
-    n=$((n + 1))
-  done < <(git -C "$main" ls-files -z --others --ignored --exclude-from="$list" |
-           git -C "$main" check-ignore -z --stdin || true)
+  files=$(mktemp)
+  git -C "$main" ls-files -z --others --ignored --exclude-from="$list" |
+    git -C "$main" check-ignore -z --stdin >"$files" || true
+  n=$(tr -cd '\0' <"$files" | wc -c)
+  # One cp per batch, not per file: a WordPress tree is tens of thousands.
+  (cd "$main" && xargs -0 -r cp -pL --parents -t "$path" <"$files") ||
+    { rm -f "$files"; die "copying the .worktreeinclude files failed"; }
+  rm -f "$files"
   say "copied $n file(s) listed in .worktreeinclude"
 }
 
