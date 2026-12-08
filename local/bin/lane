@@ -411,6 +411,20 @@ lane_at() {
     die "$lane_top is not a Lane: expected $rootp/<repo>/<lane>"
 }
 
+# A Lane another tool made (wt switch --create) skipped check_lane_name: hold
+# its name, and its branch minus feature- with / as -, to the same rule, since
+# repos derive names from either (compose projects, VM names). Refused before
+# anything runs; the worktree stays for the tool that made it to remove.
+check_made_names() {
+  local top=$1 name branch rest
+  name=$(basename "$top")
+  branch=$(git -C "$top" branch --show-current)
+  rest=${branch#feature-}
+  rest=${rest//\//-}
+  [[ $name =~ ^[a-z0-9][a-z0-9-]*$ && ( -z $branch || $rest =~ ^[a-z0-9][a-z0-9-]*$ ) ]] && return 0
+  die "Lane '$name' on branch '${branch:-(detached)}': a Lane name and its branch use lower-case letters, digits and dashes; remove it (wt remove -D ${branch:-<branch>}, or git worktree remove $top) and create it again"
+}
+
 # Where wt is installed, point its default branch (what `wt switch --create`
 # cuts from and `wt remove` counts as merged) at the base a .lane names.
 # Prints the previous value if it changed it.
@@ -451,6 +465,7 @@ cmd_setup() {
   fi
   [ $# -le 1 ] || usage
   lane_at "${1:-.}"
+  check_made_names "$lane_top"
   base=$(main_branch "$lane_main")
   old=$(sync_wt_base "$lane_main" "$base")
   # wt cut this Lane from its old default branch, before the line above

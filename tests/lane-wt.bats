@@ -181,6 +181,40 @@ need_wt() {
   [ "$("$LANE" project "$LANE_ROOT/demo/x")" = demo-x ]
 }
 
+@test "setup refuses a Lane whose name or branch breaks the name rule, before lane-setup" {
+  fixture demo
+  mkdir -p "$LANE_ROOT/demo"
+  git -C "$LANE_PROJECTS/demo" worktree add --quiet -b feature-Foo_bar "$LANE_ROOT/demo/Foo_bar"
+  run "$LANE" setup "$LANE_ROOT/demo/Foo_bar"
+  [ "$status" -ne 0 ]
+  [[ $output == *"lower-case letters, digits and dashes"* ]]
+  [[ $output == *"wt remove -D feature-Foo_bar"* ]]
+  [ ! -e "$LANE_ROOT/demo/Foo_bar/.setup-ran" ]
+  # A valid directory does not save a branch the repo would derive a name from.
+  git -C "$LANE_PROJECTS/demo" worktree add --quiet -b feature-x_y "$LANE_ROOT/demo/xy"
+  run "$LANE" setup "$LANE_ROOT/demo/xy"
+  [ "$status" -ne 0 ]
+  [ ! -e "$LANE_ROOT/demo/xy/.setup-ran" ]
+}
+
+@test "setup accepts a slash branch, which repos turn into dashes" {
+  fixture demo
+  mkdir -p "$LANE_ROOT/demo"
+  git -C "$LANE_PROJECTS/demo" worktree add --quiet -b fix/a-b "$LANE_ROOT/demo/fix-a-b"
+  run "$LANE" setup "$LANE_ROOT/demo/fix-a-b"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$LANE_ROOT/demo/fix-a-b/.setup-ran")" = main-env ]
+}
+
+@test "wt switch --create refuses a branch that breaks the name rule" {
+  need_wt
+  fixture demo
+  cd "$LANE_PROJECTS/demo"
+  run wt switch --create feature-Foo_bar --no-cd </dev/null
+  [ "$status" -ne 0 ]
+  [[ $output == *"lower-case letters, digits and dashes"* ]]
+}
+
 @test "wt cuts from the .lane base once lane has run, and refuses the first Lane it cut wrong" {
   need_wt
   fixture demo
