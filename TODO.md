@@ -117,6 +117,14 @@ that same `*.md` rule and is never linked.
     symlinks resolved, before `lane-setup` runs.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
     suite, including the four `.worktreeinclude` tests.
+- [ ] [P2] lane: runtime isolation (d34s Lanes plan, ticket 04) @claude
+  - `lane project` names the compose project `<repo>-<lane>` (Main checkout:
+    `<repo>`) from the path at each call; `lane compose` passes it as `-p`;
+    `lane rm` removes the project's containers, volumes and networks.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite, whose docker tests run two fixture Lanes side by side on
+    different ports; afterwards `docker ps -a`, `docker volume ls` and
+    `docker network ls` show nothing named `lanebats`.
 
 ## Backlog
 

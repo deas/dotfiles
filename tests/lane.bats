@@ -209,3 +209,98 @@ include_fixture() {
   [ "$status" -eq 0 ]
   [ "$(cat "$LANE_ROOT/demo/x/.setup-ran")" = main-env ]
 }
+
+# --- Runtime isolation -------------------------------------------------------
+# These run real containers on the local docker daemon, so the fixture repo
+# gets a name no real project uses, and every test removes what it started.
+
+RT_REPO=lanebats
+
+has_docker() {
+  command -v docker >/dev/null && docker info >/dev/null 2>&1 &&
+    docker image inspect busybox:1.36.1 >/dev/null 2>&1
+}
+
+# A repo whose compose file publishes one daemon-chosen port and keeps a
+# named volume, without hard-coding a project, container name or host port.
+compose_fixture() {
+  has_docker || skip "needs docker and the busybox:1.36.1 image"
+  local dir=$LANE_PROJECTS/$RT_REPO
+  git init --quiet "$dir"
+  cat >"$dir/compose.yaml" <<'YAML'
+services:
+  web:
+    image: busybox:1.36.1
+    command: ["httpd", "-f", "-p", "80", "-h", "/data"]
+    ports: ["127.0.0.1::80"]
+    volumes: ["data:/data"]
+volumes:
+  data:
+YAML
+  git -C "$dir" add -A
+  git -C "$dir" commit --quiet -m init
+}
+
+compose_leftovers() {
+  local p=$1
+  docker ps -aq --filter "label=com.docker.compose.project=$p"
+  docker volume ls -q --filter "label=com.docker.compose.project=$p"
+  docker network ls -q --filter "label=com.docker.compose.project=$p"
+}
+
+teardown() {
+  has_docker 2>/dev/null || return 0
+  local p
+  for p in "$RT_REPO" "$RT_REPO-a" "$RT_REPO-b"; do
+    docker compose -p "$p" down -v --remove-orphans >/dev/null 2>&1 || true
+  done
+}
+
+@test "project names the Lane <repo>-<lane> and the Main checkout <repo>, from any subdirectory" {
+  fixture demo none
+  "$LANE" new demo x >/dev/null 2>&1
+  mkdir -p "$LANE_ROOT/demo/x/sub"
+  [ "$(cd "$LANE_ROOT/demo/x/sub" && "$LANE" project)" = demo-x ]
+  [ "$("$LANE" project "$LANE_ROOT/demo/x")" = demo-x ]
+  [ "$("$LANE" project "$LANE_PROJECTS/demo")" = demo ]
+  run "$LANE" project "$BATS_TEST_TMPDIR"
+  [ "$status" -ne 0 ]
+}
+
+@test "project is derived from the path at use, whatever the shell has exported" {
+  fixture demo none
+  "$LANE" new demo a >/dev/null 2>&1
+  "$LANE" new demo b >/dev/null 2>&1
+  export COMPOSE_PROJECT_NAME=demo-a
+  [ "$(cd "$LANE_ROOT/demo/a" && "$LANE" project "$LANE_ROOT/demo/b")" = demo-b ]
+}
+
+@test "two Lanes run side by side on their own ports, and each is looked up from its own directory" {
+  compose_fixture
+  "$LANE" new "$RT_REPO" a >/dev/null 2>&1
+  "$LANE" new "$RT_REPO" b >/dev/null 2>&1
+  (cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose up -d --quiet-pull) 2>/dev/null
+  (cd "$LANE_ROOT/$RT_REPO/b" && COMPOSE_PROJECT_NAME=$RT_REPO-a "$LANE" compose up -d) 2>/dev/null
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$RT_REPO-a")" ]
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$RT_REPO-b")" ]
+  pa=$(cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose port web 80)
+  pb=$(cd "$LANE_ROOT/$RT_REPO/b" && "$LANE" compose port web 80)
+  [[ $pa == 127.0.0.1:* ]]
+  [[ $pb == 127.0.0.1:* ]]
+  [ "$pa" != "$pb" ]
+}
+
+@test "rm removes the Lane's containers, volumes and network, and leaves the other Lane's" {
+  compose_fixture
+  "$LANE" new "$RT_REPO" a >/dev/null 2>&1
+  "$LANE" new "$RT_REPO" b >/dev/null 2>&1
+  (cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose up -d) 2>/dev/null
+  (cd "$LANE_ROOT/$RT_REPO/b" && "$LANE" compose up -d) 2>/dev/null
+  run "$LANE" rm "$RT_REPO" a
+  [ "$status" -eq 0 ]
+  [ -z "$(compose_leftovers "$RT_REPO-a")" ]
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$RT_REPO-b")" ]
+  run "$LANE" rm "$RT_REPO" b
+  [ "$status" -eq 0 ]
+  [ -z "$(compose_leftovers "$RT_REPO-b")" ]
+}
