@@ -315,6 +315,7 @@ has_docker() {
 # named volume, without hard-coding a project, container name or host port.
 compose_fixture() {
   has_docker || skip "needs docker and the busybox:1.36.1 image"
+  USES_DOCKER=1
   local dir=$LANE_PROJECTS/$RT_REPO
   git init --quiet "$dir"
   cat >"$dir/compose.yaml" <<'YAML'
@@ -339,7 +340,7 @@ compose_leftovers() {
 }
 
 teardown() {
-  has_docker 2>/dev/null || return 0
+  [ -n "${USES_DOCKER:-}" ] || return 0
   local p
   for p in "$RT_REPO" "$RT_REPO-a" "$RT_REPO-b"; do
     docker compose -p "$p" down -v --remove-orphans >/dev/null 2>&1 || true
@@ -393,4 +394,88 @@ teardown() {
   run "$LANE" rm "$RT_REPO" b
   [ "$status" -eq 0 ]
   [ -z "$(compose_leftovers "$RT_REPO-b")" ]
+}
+
+# --- One running Lane on a fixed-port repo ----------------------------------
+
+# A repo whose compose file fixes a host port, or with $1 = name, a
+# container name. The port is picked per test so a busy one doesn't matter.
+fixed_fixture() {
+  has_docker || skip "needs docker and the busybox:1.36.1 image"
+  USES_DOCKER=1
+  command -v jq >/dev/null || skip "needs jq"
+  local dir=$LANE_PROJECTS/$RT_REPO extra
+  FIXED_PORT=$(shuf -i 20000-39999 -n 1)
+  if [ "${1:-port}" = name ]; then
+    extra="    container_name: $RT_REPO-fixed"
+  else
+    extra="    ports: [\"127.0.0.1:$FIXED_PORT:80\"]"
+  fi
+  git init --quiet "$dir"
+  cat >"$dir/compose.yaml" <<YAML
+services:
+  web:
+    image: busybox:1.36.1
+    command: ["httpd", "-f", "-p", "80"]
+$extra
+YAML
+  git -C "$dir" add -A
+  git -C "$dir" commit --quiet -m init
+  "$LANE" new "$RT_REPO" a >/dev/null 2>&1
+  "$LANE" new "$RT_REPO" b >/dev/null 2>&1
+}
+
+running() {
+  docker ps -q --filter "label=com.docker.compose.project=$1"
+}
+
+@test "a second Lane may not start while the first holds the fixed port, and is told which Lane holds it" {
+  fixed_fixture port
+  (cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose up -d) 2>/dev/null
+  [ -n "$(running "$RT_REPO-a")" ]
+  cd "$LANE_ROOT/$RT_REPO/b"
+  run "$LANE" compose up -d
+  [ "$status" -ne 0 ]
+  [[ $output == *"port $FIXED_PORT"* ]]
+  [[ $output == *"Lane $RT_REPO/a"* ]]
+  [ -z "$(running "$RT_REPO-b")" ]
+  [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$RT_REPO-b")" ]
+}
+
+@test "the refusal clears as soon as the holding Lane's runtime stops, and leaves no lock behind" {
+  fixed_fixture port
+  (cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose up -d) 2>/dev/null
+  (cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose stop) 2>/dev/null
+  cd "$LANE_ROOT/$RT_REPO/b"
+  run "$LANE" compose up -d
+  [ "$status" -eq 0 ]
+  [ -n "$(running "$RT_REPO-b")" ]
+  [ -z "$(git -C "$LANE_ROOT/$RT_REPO/a" status --porcelain --ignored)" ]
+  [ -z "$(git -C "$LANE_ROOT/$RT_REPO/b" status --porcelain --ignored)" ]
+}
+
+@test "a fixed container name is held the same way" {
+  fixed_fixture name
+  (cd "$LANE_ROOT/$RT_REPO/a" && "$LANE" compose up -d) 2>/dev/null
+  cd "$LANE_ROOT/$RT_REPO/b"
+  run "$LANE" compose up -d
+  [ "$status" -ne 0 ]
+  [[ $output == *"container name $RT_REPO-fixed"* ]]
+  [[ $output == *"Lane $RT_REPO/a"* ]]
+}
+
+@test "a Lane may restart its own fixed-port runtime, and the Main checkout counts as a holder" {
+  fixed_fixture port
+  cd "$LANE_ROOT/$RT_REPO/a"
+  run "$LANE" compose up -d
+  [ "$status" -eq 0 ]
+  run "$LANE" compose up -d --force-recreate
+  [ "$status" -eq 0 ]
+  run "$LANE" compose down
+  cd "$LANE_PROJECTS/$RT_REPO"
+  "$LANE" compose up -d 2>/dev/null
+  cd "$LANE_ROOT/$RT_REPO/b"
+  run "$LANE" compose up -d
+  [ "$status" -ne 0 ]
+  [[ $output == *"Main checkout"* ]]
 }

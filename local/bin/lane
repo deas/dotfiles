@@ -19,7 +19,10 @@
 #                            each is clean, merged and pushed
 #   lane project [<dir>]     print the compose project name of the Lane or
 #                            Main checkout holding <dir> (default: here)
-#   lane compose <args>      docker compose -p "$(lane project)" <args>
+#   lane compose <args>      docker compose -p "$(lane project)" <args>;
+#                            before up, start, restart or run, refuses
+#                            while another project holds a fixed port or
+#                            container name, and names the holder
 #
 # <repo> is a checkout's directory name under $LANE_PROJECTS, or a path to
 # a Main checkout anywhere (such as ~/dotfiles). <lane> is lower-case letters,
@@ -43,6 +46,13 @@
 # accident. Repos publish ports as 127.0.0.1::<port> and look them up with
 # `lane compose port <service> <port>`. `lane rm` removes everything docker
 # labels with the Lane's project, whether or not lane-teardown stopped it.
+#
+# A single-runtime repo fixes a host port or a container name, so only one
+# of its checkouts can run at a time. `lane compose` checks this before it
+# starts anything: it reads the fixed ports and names from the compose
+# config, and refuses while a running container of another project holds
+# one, naming that Lane or the Main checkout. The running containers are
+# the lock; there is no lock file. The check needs jq.
 #
 # `lane rm` refuses, before it tears anything down, a Lane with uncommitted
 # changes or a branch merged into neither the main branch nor origin's; the
@@ -210,9 +220,67 @@ cmd_project() {
   project_of "${1:-.}"
 }
 
+# Who runs compose project <p>: a Lane, the Main checkout, or just <p>.
+holder_of() {
+  local p=$1 dir
+  for dir in "$root"/*/*; do
+    [ -d "$dir" ] || continue
+    if [ "$(project_of "$dir" 2>/dev/null)" = "$p" ]; then
+      printf 'Lane %s (stop it with: cd %s && %s compose stop)\n' \
+        "${dir#"$root"/}" "$dir" "$prog"
+      return
+    fi
+  done
+  # The Main checkout of the repo we are in.
+  dir=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+  if [ -n "$p" ] && [ "$(project_of "$dir" 2>/dev/null)" = "$p" ]; then
+    printf 'the Main checkout %s (compose project %s)\n' "$dir" "$p"
+    return
+  fi
+  printf 'compose project %s\n' "${p:-(none)}"
+}
+
+# Refuse to start project <p> while another project's running container
+# holds one of the host ports or container names its config fixes.
+# The remaining arguments are compose's global options.
+check_fixed() {
+  local p=$1 cfg ports names proj cname cports port
+  shift
+  if ! command -v jq >/dev/null; then
+    say "jq is missing; not checking for fixed ports held by other Lanes"
+    return 0
+  fi
+  cfg=$(docker compose -p "$p" "$@" config --format json 2>/dev/null) || return 0
+  ports=$(jq -r '.services[]?.ports[]? | .published // empty' <<<"$cfg")
+  names=$(jq -r '.services[]? | .container_name // empty' <<<"$cfg")
+  [ -n "$ports$names" ] || return 0
+  while IFS=$'\t' read -r proj cname cports; do
+    [ "$proj" != "$p" ] || continue
+    if [ -n "$names" ] && grep -qxF -- "$cname" <<<"$names"; then
+      die "container name $cname is held by $(holder_of "$proj")"
+    fi
+    [ -n "$ports" ] || continue
+    port=$(grep -xF -f <(printf '%s\n' "$ports") \
+           <<<"$(grep -oE ':[0-9]+->' <<<"$cports" | sed 's/[^0-9]//g')" |
+           head -n 1 || true)
+    [ -z "$port" ] || die "port $port is held by $(holder_of "$proj")"
+  done < <(docker ps --format '{{.Label "com.docker.compose.project"}}	{{.Names}}	{{.Ports}}')
+}
+
 cmd_compose() {
-  local p
+  local p arg global=() takes_value=0
   p=$(project_of .)
+  # Split compose's global options from its subcommand.
+  for arg in "$@"; do
+    if [ "$takes_value" = 1 ]; then global+=("$arg"); takes_value=0; continue; fi
+    case $arg in
+      -f|--file|--profile|--env-file|--project-directory|--ansi|--progress|--parallel)
+        global+=("$arg"); takes_value=1 ;;
+      -*) global+=("$arg") ;;
+      up|start|restart|run) check_fixed "$p" "${global[@]}"; break ;;
+      *) break ;;
+    esac
+  done
   exec docker compose -p "$p" "$@"
 }
 

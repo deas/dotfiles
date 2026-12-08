@@ -132,6 +132,14 @@ that same `*.md` rule and is never linked.
     unmerged Lane and says whether its commits are pushed or not.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
     suite; `lane ls` shows a table, or "no Lanes" when there are none.
+- [ ] [P2] lane: one running Lane on a fixed-port repo (d34s Lanes plan,
+  ticket 06) @claude
+  - Before `up`, `start`, `restart` or `run`, `lane compose` reads the fixed
+    host ports and container names from the compose config and refuses while
+    another project's running container holds one, naming the Lane or Main
+    checkout. Running containers are the lock; needs jq.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite, including the four fixed-port tests.
 
 ## Backlog
 
