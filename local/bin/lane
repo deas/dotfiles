@@ -15,6 +15,8 @@
 #   lane rm  <repo> <lane>   run the repo's lane-teardown, remove the
 #                            Lane's containers, volumes and networks, the
 #                            worktree and the branch
+#   lane ls  [<repo>]        list Lanes: repo, lane, branch, and whether
+#                            each is clean, merged and pushed
 #   lane project [<dir>]     print the compose project name of the Lane or
 #                            Main checkout holding <dir> (default: here)
 #   lane compose <args>      docker compose -p "$(lane project)" <args>
@@ -42,8 +44,14 @@
 # `lane compose port <service> <port>`. `lane rm` removes everything docker
 # labels with the Lane's project, whether or not lane-teardown stopped it.
 #
-# `lane rm` refuses a Lane with uncommitted changes or a branch not merged
-# into the main branch, before it tears anything down.
+# `lane rm` refuses, before it tears anything down, a Lane with uncommitted
+# changes or a branch merged into neither the main branch nor origin's; the
+# refusal says whether the commits are pushed somewhere or nowhere. Merged
+# means the work is safe in the main branch, pushed or not. A squash-merged
+# PR does not count as merged: the operator removes that Lane by hand.
+#
+# In `lane ls`, merged is as above, and pushed is "yes" when every commit of
+# the branch is on a remote or in the main branch, else "no(<count>)".
 #
 # Environment
 #   LANE_PROJECTS   where Main checkouts live        (default ~/projects)
@@ -208,6 +216,48 @@ cmd_compose() {
   exec docker compose -p "$p" "$@"
 }
 
+# 0 if <branch> is in the main branch <base> of <main>, or in origin's.
+is_merged() {
+  local main=$1 branch=$2 base=$3
+  git -C "$main" merge-base --is-ancestor "$branch" "$base" && return 0
+  git -C "$main" show-ref --verify --quiet "refs/remotes/origin/$base" &&
+    git -C "$main" merge-base --is-ancestor "$branch" "refs/remotes/origin/$base"
+}
+
+# How many commits of <branch> are on neither a remote nor <base>.
+unpushed() {
+  local main=$1 branch=$2 base=$3
+  git -C "$main" rev-list --count "$branch" --not --remotes "$base"
+}
+
+yes_no() { if "$@"; then echo yes; else echo no; fi; }
+
+cmd_ls() {
+  [ $# -le 1 ] || usage
+  local where=$root dir main base branch n rows="" dirs
+  [ $# -eq 0 ] || where=$root/$(basename "$1")
+  if [ $# -eq 0 ]; then dirs=("$where"/*/*); else dirs=("$where"/*); fi
+  for dir in "${dirs[@]}"; do
+    if [ ! -d "$dir" ] || ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+      continue
+    fi
+    main=$(dirname "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)")
+    base=$(main_branch "$main" 2>/dev/null) || base=HEAD
+    branch=$(git -C "$dir" branch --show-current)
+    [ -n "$branch" ] || branch=HEAD
+    n=$(unpushed "$main" "$(git -C "$dir" rev-parse HEAD)" "$base")
+    rows+="$(basename "$(dirname "$dir")") $(basename "$dir") $branch"
+    rows+=" $(yes_no test -z "$(git -C "$dir" status --porcelain)")"
+    rows+=" $(yes_no is_merged "$main" "$(git -C "$dir" rev-parse HEAD)" "$base")"
+    if [ "$n" -eq 0 ]; then rows+=" yes"$'\n'; else rows+=" no($n)"$'\n'; fi
+  done
+  if [ -z "$rows" ]; then
+    say "no Lanes under $where"
+    return 0
+  fi
+  printf 'REPO LANE BRANCH CLEAN MERGED PUSHED\n%s' "$rows" | column -t
+}
+
 cmd_new() {
   [ $# -eq 2 ] || usage
   local main repo name path branch base
@@ -235,7 +285,7 @@ cmd_new() {
 
 cmd_rm() {
   [ $# -eq 2 ] || usage
-  local main repo name path branch base dirty
+  local main repo name path branch base dirty n
   main=$(main_checkout "$1")
   repo=$(basename "$main")
   name=$2
@@ -246,8 +296,13 @@ cmd_rm() {
   base=$(main_branch "$main")
   dirty=$(git -C "$path" status --porcelain)
   [ -z "$dirty" ] || die "Lane $repo/$name has uncommitted changes; kept"
-  git -C "$main" merge-base --is-ancestor "$branch" "$base" ||
-    die "branch $branch is not merged into $base; Lane $repo/$name kept"
+  if ! is_merged "$main" "$branch" "$base"; then
+    n=$(unpushed "$main" "$branch" "$base")
+    if [ "$n" -gt 0 ]; then
+      die "branch $branch is not merged into $base and $n commit(s) not pushed; Lane $repo/$name kept"
+    fi
+    die "branch $branch is not merged into $base but is pushed (PR still open?); Lane $repo/$name kept"
+  fi
   run_entry "$path" lane-teardown ||
     die "lane-teardown failed; Lane $repo/$name kept"
   remove_runtime "$(project_of "$path")"
@@ -262,6 +317,7 @@ sub=$1; shift
 case $sub in
   new) cmd_new "$@" ;;
   rm) cmd_rm "$@" ;;
+  ls) cmd_ls "$@" ;;
   project) cmd_project "$@" ;;
   compose) cmd_compose "$@" ;;
   -h|--help|help) usage ;;

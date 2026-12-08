@@ -210,6 +210,96 @@ include_fixture() {
   [ "$(cat "$LANE_ROOT/demo/x/.setup-ran")" = main-env ]
 }
 
+# --- lane ls and safe removal -----------------------------------------------
+
+# Give the fixture repo <name> a bare origin with main pushed and origin/HEAD set.
+with_origin() {
+  local dir=$LANE_PROJECTS/$1
+  git init --quiet --bare "$BATS_TEST_TMPDIR/$1.git"
+  git -C "$dir" remote add origin "$BATS_TEST_TMPDIR/$1.git"
+  git -C "$dir" push --quiet -u origin main
+  git -C "$dir" remote set-head origin main
+}
+
+# The `lane ls` row for <repo> <lane>, columns squeezed to single spaces.
+ls_row() {
+  "$LANE" ls 2>/dev/null | tr -s ' ' | grep "^$1 $2 "
+}
+
+@test "ls shows each Lane's repo, branch and whether it is clean, merged and pushed" {
+  fixture demo none
+  fixture other none
+  with_origin demo
+  for l in fresh dirty ahead pushed; do "$LANE" new demo $l >/dev/null 2>&1; done
+  "$LANE" new other one >/dev/null 2>&1
+  echo x >"$LANE_ROOT/demo/dirty/file"
+  git -C "$LANE_ROOT/demo/ahead" commit --quiet --allow-empty -m "ahead work"
+  git -C "$LANE_ROOT/demo/pushed" commit --quiet --allow-empty -m "pushed work"
+  git -C "$LANE_ROOT/demo/pushed" push --quiet -u origin feature-pushed
+  run "$LANE" ls
+  [ "$status" -eq 0 ]
+  [[ ${lines[0]} == REPO* ]]
+  [ "$(ls_row demo fresh)" = "demo fresh feature-fresh yes yes yes" ]
+  [ "$(ls_row demo dirty)" = "demo dirty feature-dirty no yes yes" ]
+  [ "$(ls_row demo ahead)" = "demo ahead feature-ahead yes no no(1)" ]
+  [ "$(ls_row demo pushed)" = "demo pushed feature-pushed yes no yes" ]
+  [ "$(ls_row other one)" = "other one feature-one yes yes yes" ]
+}
+
+@test "ls <repo> lists only that repo's Lanes, and ls with none says so" {
+  fixture demo none
+  fixture other none
+  run --separate-stderr "$LANE" ls
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [[ $stderr == *"no Lanes"* ]]
+  "$LANE" new demo a >/dev/null 2>&1
+  "$LANE" new other b >/dev/null 2>&1
+  run "$LANE" ls other
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 2 ]
+  [[ ${lines[1]} == other* ]]
+}
+
+@test "rm keeps an unmerged Lane whose commits are pushed nowhere, and says so" {
+  fixture demo
+  with_origin demo
+  "$LANE" new demo x >/dev/null 2>&1
+  git -C "$LANE_ROOT/demo/x" commit --quiet --allow-empty -m work
+  run "$LANE" rm demo x
+  [ "$status" -ne 0 ]
+  [[ $output == *"not merged"* ]]
+  [[ $output == *"1 commit(s) not pushed"* ]]
+  [ -d "$LANE_ROOT/demo/x" ]
+  [ ! -e "$BATS_TEST_TMPDIR/teardown-ran" ]
+}
+
+@test "rm keeps a pushed but unmerged Lane, and says it is pushed" {
+  fixture demo
+  with_origin demo
+  "$LANE" new demo x >/dev/null 2>&1
+  git -C "$LANE_ROOT/demo/x" commit --quiet --allow-empty -m work
+  git -C "$LANE_ROOT/demo/x" push --quiet -u origin feature-x
+  run "$LANE" rm demo x
+  [ "$status" -ne 0 ]
+  [[ $output == *"not merged"* ]]
+  [[ $output == *"pushed"* ]]
+  [[ $output != *"not pushed"* ]]
+  [ -d "$LANE_ROOT/demo/x" ]
+}
+
+@test "rm removes a Lane merged on the remote before the Main checkout pulled" {
+  fixture demo none
+  with_origin demo
+  "$LANE" new demo x >/dev/null 2>&1
+  git -C "$LANE_ROOT/demo/x" commit --quiet --allow-empty -m work
+  git -C "$LANE_ROOT/demo/x" push --quiet origin feature-x:main
+  git -C "$LANE_PROJECTS/demo" fetch --quiet
+  run "$LANE" rm demo x
+  [ "$status" -eq 0 ]
+  [ ! -e "$LANE_ROOT/demo/x" ]
+}
+
 # --- Runtime isolation -------------------------------------------------------
 # These run real containers on the local docker daemon, so the fixture repo
 # gets a name no real project uses, and every test removes what it started.

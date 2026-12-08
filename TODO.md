@@ -125,6 +125,13 @@ that same `*.md` rule and is never linked.
     suite, whose docker tests run two fixture Lanes side by side on
     different ports; afterwards `docker ps -a`, `docker volume ls` and
     `docker network ls` show nothing named `lanebats`.
+- [ ] [P2] lane: `lane ls` and safe removal (d34s Lanes plan, ticket 05)
+  @claude
+  - `lane ls [<repo>]` lists each Lane's repo, lane, branch and whether it is
+    clean, merged (into main or origin's main) and pushed. `lane rm` keeps an
+    unmerged Lane and says whether its commits are pushed or not.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite; `lane ls` shows a table, or "no Lanes" when there are none.
 
 ## Backlog
 
