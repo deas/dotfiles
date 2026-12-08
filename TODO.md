@@ -27,6 +27,14 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] claude: every seat gets Worktrunk's Claude Code plugin
+  (`worktrunk@worktrunk`, marketplace `max-sixty/worktrunk`), declared in
+  `config/s0u/overlay.d/00-base.yml` @claude
+  - Observable check: after `just provision`, `~/.claude/settings.json`
+    enables `worktrunk@worktrunk` and lists the `worktrunk` marketplace, and
+    `claude plugin list` shows it enabled. Run on this account's profile only;
+    the other seats get it at their next provision.
+
 - [ ] [P2] bash: full `mise activate bash` in tag-node's 60-deas.sh, so
   interactive non-login shells load per-directory mise `[env]` @claude
   - From the sovera1gn-n0des session (2026-11-12): herdr-core.service starts
