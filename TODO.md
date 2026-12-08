@@ -110,6 +110,13 @@ that same `*.md` rule and is never linked.
     `git -C ~/projects/d34s worktree list` shows it on `feature-smoke`;
     `lane rm d34s smoke` leaves neither the directory nor the branch;
     `git check-ignore` reports a file under `.agents/worktrees/` as ignored.
+- [ ] [P2] lane: copy `.worktreeinclude` files into a new Lane (d34s Lanes
+  plan, ticket 03) @claude
+  - Gitignored, untracked files in the Main checkout that match the Lane's
+    `.worktreeinclude` (else the Main checkout's) are copied as plain files,
+    symlinks resolved, before `lane-setup` runs.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite, including the four `.worktreeinclude` tests.
 
 ## Backlog
 

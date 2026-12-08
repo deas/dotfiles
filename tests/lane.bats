@@ -150,3 +150,62 @@ EOF
   [ "$status" -eq 0 ]
   [ ! -e "$LANE_ROOT/demo/x" ]
 }
+
+# Untracked, gitignored files in the Main checkout: two that .worktreeinclude
+# lists (one nested), one it does not. Plus a tracked file it also matches.
+include_fixture() {
+  local dir=$LANE_PROJECTS/demo
+  fixture demo none
+  printf '.env\nsecrets/\nscratch.txt\nconfig.local\n' >>"$dir/.gitignore"
+  printf '.env\nsecrets/\ntracked.conf\n' >"$dir/.worktreeinclude"
+  echo tracked >"$dir/tracked.conf"
+  git -C "$dir" add -A
+  git -C "$dir" commit --quiet -m include
+  echo main-env >"$dir/.env"
+  mkdir -p "$dir/secrets/deep"
+  echo key >"$dir/secrets/deep/key"
+  echo scratch >"$dir/scratch.txt"
+  echo changed-in-main >"$dir/tracked.conf"
+}
+
+@test "new copies the gitignored files .worktreeinclude lists, nested ones too" {
+  include_fixture
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ "$(cat "$LANE_ROOT/demo/x/.env")" = main-env ]
+  [ "$(cat "$LANE_ROOT/demo/x/secrets/deep/key")" = key ]
+}
+
+@test "the copies are plain files: editing one leaves the Main checkout alone" {
+  include_fixture
+  ln -s .env "$LANE_PROJECTS/demo/config.local"
+  echo config.local >>"$LANE_PROJECTS/demo/.worktreeinclude"
+  git -C "$LANE_PROJECTS/demo" commit --quiet -am "include config.local"
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ -f "$LANE_ROOT/demo/x/.env" ]
+  [ ! -L "$LANE_ROOT/demo/x/.env" ]
+  [ -f "$LANE_ROOT/demo/x/config.local" ]
+  [ ! -L "$LANE_ROOT/demo/x/config.local" ]
+  echo lane-env >"$LANE_ROOT/demo/x/.env"
+  [ "$(cat "$LANE_PROJECTS/demo/.env")" = main-env ]
+}
+
+@test "new copies neither tracked files nor ignored files .worktreeinclude omits" {
+  include_fixture
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ ! -e "$LANE_ROOT/demo/x/scratch.txt" ]
+  [ "$(cat "$LANE_ROOT/demo/x/tracked.conf")" = tracked ]
+  [ -z "$(git -C "$LANE_ROOT/demo/x" status --porcelain)" ]
+}
+
+@test "the copies are in place before lane-setup runs" {
+  include_fixture
+  printf 'lane-setup:\n    cp .env .setup-ran\n' >"$LANE_PROJECTS/demo/justfile"
+  git -C "$LANE_PROJECTS/demo" add justfile
+  git -C "$LANE_PROJECTS/demo" commit --quiet -m setup
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ "$(cat "$LANE_ROOT/demo/x/.setup-ran")" = main-env ]
+}

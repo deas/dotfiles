@@ -9,7 +9,8 @@
 # docs/lanes.md; the location is its ADR 0001.
 #
 # Usage
-#   lane new <repo> <lane>   create the Lane, run the repo's lane-setup,
+#   lane new <repo> <lane>   create the Lane, copy in the files listed in
+#                            .worktreeinclude, run the repo's lane-setup,
 #                            print the Lane's path as the last stdout line
 #   lane rm  <repo> <lane>   run the repo's lane-teardown, remove the
 #                            worktree and the branch
@@ -22,6 +23,13 @@
 # recipe in its justfile, else a target in its Makefile, else a mise task.
 # A repo that has none simply gets none. Their output goes to stderr, so
 # stdout carries only the path (Claude Code's WorktreeCreate hook reads it).
+#
+# .worktreeinclude (gitignore syntax) names the files a Lane needs but git
+# does not carry, such as .env. Those that are gitignored and present in the
+# Main checkout are copied in as plain files, symlinks resolved, before
+# lane-setup runs. The Lane's .worktreeinclude is used, else the Main
+# checkout's. Claude Code skips this file when a WorktreeCreate hook is set,
+# so lane reads it itself.
 #
 # `lane rm` refuses a Lane with uncommitted changes or a branch not merged
 # into the main branch, before it tears anything down.
@@ -108,6 +116,22 @@ run_entry() {
   ) >&2
 }
 
+# Copy from <main> into <path> the gitignored, untracked files that match
+# the Lane's .worktreeinclude.
+copy_includes() {
+  local main=$1 path=$2 list f n=0
+  list=$path/.worktreeinclude
+  [ -f "$list" ] || list=$main/.worktreeinclude
+  [ -f "$list" ] || return 0
+  while IFS= read -r -d '' f; do
+    mkdir -p "$path/$(dirname "$f")"
+    cp -pL "$main/$f" "$path/$f"
+    n=$((n + 1))
+  done < <(git -C "$main" ls-files -z --others --ignored --exclude-from="$list" |
+           git -C "$main" check-ignore -z --stdin || true)
+  say "copied $n file(s) listed in .worktreeinclude"
+}
+
 cmd_new() {
   [ $# -eq 2 ] || usage
   local main repo name path branch base
@@ -124,6 +148,7 @@ cmd_new() {
   mkdir -p "$root/$repo"
   git -C "$main" worktree add --quiet -b "$branch" "$path" "$base" >&2
   say "Lane $repo/$name on $branch from $base"
+  copy_includes "$main" "$path"
   if ! run_entry "$path" lane-setup; then
     say "lane-setup failed; the Lane is kept at $path for a look"
     say "remove it with: $prog rm $1 $name"
