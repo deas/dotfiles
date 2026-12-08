@@ -100,103 +100,6 @@ that same `*.md` rule and is never linked.
     (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
     added to the cleanup item.
 
-- [ ] [P2] lane: `lane new` / `lane rm`, the tracer bullet of the d34s Lanes
-  plan (ticket 02) @claude
-  - A Lane is a worktree under `~/projects/.agents/worktrees/<repo>/<lane>` on
-    `feature-<lane>`, created from the main branch; the repo's `lane-setup` /
-    `lane-teardown` (just, make or mise) run on create and remove.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
-    suite; `lane new d34s smoke` prints a path under the Lane root and
-    `git -C ~/projects/d34s worktree list` shows it on `feature-smoke`;
-    `lane rm d34s smoke` leaves neither the directory nor the branch;
-    `git check-ignore` reports a file under `.agents/worktrees/` as ignored.
-- [ ] [P2] lane: copy `.worktreeinclude` files into a new Lane (d34s Lanes
-  plan, ticket 03) @claude
-  - Gitignored, untracked files in the Main checkout that match the Lane's
-    `.worktreeinclude` (else the Main checkout's) are copied as plain files,
-    symlinks resolved, before `lane-setup` runs.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
-    suite, including the four `.worktreeinclude` tests.
-- [ ] [P2] lane: runtime isolation (d34s Lanes plan, ticket 04) @claude
-  - `lane project` names the compose project `<repo>-<lane>` (Main checkout:
-    `<repo>`) from the path at each call; `lane compose` passes it as `-p`;
-    `lane rm` removes the project's containers, volumes and networks.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
-    suite, whose docker tests run two fixture Lanes side by side on
-    different ports; afterwards `docker ps -a`, `docker volume ls` and
-    `docker network ls` show nothing named `lanebats`.
-- [ ] [P2] lane: `lane ls` and safe removal (d34s Lanes plan, ticket 05)
-  @claude
-  - `lane ls [<repo>]` lists each Lane's repo, lane, branch and whether it is
-    clean, merged (into main or origin's main) and pushed. `lane rm` keeps an
-    unmerged Lane and says whether its commits are pushed or not.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
-    suite; `lane ls` shows a table, or "no Lanes" when there are none.
-- [ ] [P2] lane: one running Lane on a fixed-port repo (d34s Lanes plan,
-  ticket 06) @claude
-  - Before `up`, `start`, `restart` or `run`, `lane compose` reads the fixed
-    host ports and container names from the compose config and refuses while
-    another project's running container holds one, naming the Lane or Main
-    checkout. Running containers are the lock; needs jq.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
-    suite, including the four fixed-port tests.
-- [ ] [P2] lane: Claude Code hook adapter (d34s Lanes plan, ticket 07)
-  @claude
-  - `lane-claude-hook create|remove` are Claude Code's `WorktreeCreate` and
-    `WorktreeRemove` hooks over `lane new` and `lane rm`: a `--worktree`
-    session or subagent gets a Lane with its `.worktreeinclude` files; on
-    removal only a clean, merged Lane goes, anything else is kept with a
-    non-zero exit. Subagent Lanes are never removed by Claude Code: `lane rm`.
-  - `just claude-lane-hooks` registers both in `~/.claude/settings.json`.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; after
-    `just claude-lane-hooks`, `claude --worktree` in a repo opens a session
-    whose cwd is under `~/projects/.agents/worktrees/<repo>/`, and `lane ls`
-    lists it.
-
-- [ ] [P2] lane: a repo's own base branch, and a faster copy (d34s Lanes plan,
-  ticket 08) @claude
-  - A committed `.lane` (git-config syntax, `[lane] base = dev`) names the
-    branch Lanes are cut from and merged into, for repos on feature-* → dev →
-    main. `lane new` copies the `.worktreeinclude` files in one batched `cp`.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; in
-    ein-bild-wordpress, once its `.lane` is on `dev`, `lane new
-    ein-bild-wordpress x` cuts `feature-x` from `dev` and copies its ~15k
-    WordPress files in about a second.
-
-- [ ] [P2] lane: copy what contentreich's tree holds (d34s Lanes plan,
-  ticket 09) @claude
-  - Its `wordpress/wp-content/db.php` points at a container path, and some
-    untracked directories are git repos of their own, which git lists as one
-    entry each; both stopped `lane new`. Such a link is now copied as the link
-    (and named), such a directory whole.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; once
-    contentreich's `.lane` is on `dev`, `lane new contentreich-wordpress x`
-    copies its tree and `readlink` on the Lane's `wordpress/wp-content/db.php`
-    shows the container path.
-
-- [ ] [P2] lane: find a make `lane-setup` without running anything (d34s Lanes
-  plan, ticket 10) @claude
-  - `make -n <target>` still runs recipe lines that mention `$(MAKE)`, so
-    sovera1gn's recursive `lane-setup` failed the dry run and `lane new`
-    reported "no lane-setup". Targets now come from make's rule database.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; once
-    sovera1gn's `.lane` is on `dev`, `lane new sovera1gn-n0des x` prints
-    `make lane-setup` and ends with "Lane ready".
-
-- [ ] [P2] lane: Worktrunk (`wt`) drives the same Lanes (follows the d34s
-  Lanes plan) @claude
-  - `config/worktrunk/config.toml` puts `wt` worktrees at the Lane path
-    (`feature-x` → `~/projects/.agents/worktrees/<repo>/x`) and calls
-    `lane setup` from its pre-start hook and `lane teardown` from its
-    pre-remove hook. User hooks need no approval, so no repo ships a
-    `.config/wt.toml`. Where `wt` is installed, `lane` keeps git's
-    `worktrunk.default-branch` at a `.lane`'s base, and `lane setup --base`
-    refuses a Lane `wt` cut from the wrong branch before it was set.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes, including
-    the `wt` tests in `tests/lane-wt.bats`; after `just rcm-sync`, `wt switch
-    --create feature-x` in a Lanes repo makes the Lane `lane ls` lists, and
-    `wt remove feature-x` runs its `lane-teardown`.
-
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
@@ -405,6 +308,103 @@ that same `*.md` rule and is never linked.
     this up without asking first.
 
 ## Done
+
+- [x] [P2] lane: `lane new` / `lane rm`, the tracer bullet of the d34s Lanes
+  plan (ticket 02) (commit `f1449f5`)
+  - A Lane is a worktree under `~/projects/.agents/worktrees/<repo>/<lane>` on
+    `feature-<lane>`, created from the main branch; the repo's `lane-setup` /
+    `lane-teardown` (just, make or mise) run on create and remove.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite; `lane new d34s smoke` prints a path under the Lane root and
+    `git -C ~/projects/d34s worktree list` shows it on `feature-smoke`;
+    `lane rm d34s smoke` leaves neither the directory nor the branch;
+    `git check-ignore` reports a file under `.agents/worktrees/` as ignored.
+- [x] [P2] lane: copy `.worktreeinclude` files into a new Lane (d34s Lanes
+  plan, ticket 03) (commit `fbd9f40`)
+  - Gitignored, untracked files in the Main checkout that match the Lane's
+    `.worktreeinclude` (else the Main checkout's) are copied as plain files,
+    symlinks resolved, before `lane-setup` runs.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite, including the four `.worktreeinclude` tests.
+- [x] [P2] lane: runtime isolation (d34s Lanes plan, ticket 04) (commit `2cc9998`)
+  - `lane project` names the compose project `<repo>-<lane>` (Main checkout:
+    `<repo>`) from the path at each call; `lane compose` passes it as `-p`;
+    `lane rm` removes the project's containers, volumes and networks.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite, whose docker tests run two fixture Lanes side by side on
+    different ports; afterwards `docker ps -a`, `docker volume ls` and
+    `docker network ls` show nothing named `lanebats`.
+- [x] [P2] lane: `lane ls` and safe removal (d34s Lanes plan, ticket 05)
+  (commit `f9b36fa`)
+  - `lane ls [<repo>]` lists each Lane's repo, lane, branch and whether it is
+    clean, merged (into main or origin's main) and pushed. `lane rm` keeps an
+    unmerged Lane and says whether its commits are pushed or not.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite; `lane ls` shows a table, or "no Lanes" when there are none.
+- [x] [P2] lane: one running Lane on a fixed-port repo (d34s Lanes plan,
+  ticket 06) (commit `fe270c1`)
+  - Before `up`, `start`, `restart` or `run`, `lane compose` reads the fixed
+    host ports and container names from the compose config and refuses while
+    another project's running container holds one, naming the Lane or Main
+    checkout. Running containers are the lock; needs jq.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
+    suite, including the four fixed-port tests.
+- [x] [P2] lane: Claude Code hook adapter (d34s Lanes plan, ticket 07)
+  (commit `8007dc8`)
+  - `lane-claude-hook create|remove` are Claude Code's `WorktreeCreate` and
+    `WorktreeRemove` hooks over `lane new` and `lane rm`: a `--worktree`
+    session or subagent gets a Lane with its `.worktreeinclude` files; on
+    removal only a clean, merged Lane goes, anything else is kept with a
+    non-zero exit. Subagent Lanes are never removed by Claude Code: `lane rm`.
+  - `just claude-lane-hooks` registers both in `~/.claude/settings.json`.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; after
+    `just claude-lane-hooks`, `claude --worktree` in a repo opens a session
+    whose cwd is under `~/projects/.agents/worktrees/<repo>/`, and `lane ls`
+    lists it.
+
+- [x] [P2] lane: a repo's own base branch, and a faster copy (d34s Lanes plan,
+  ticket 08) (commit `5b3d642`)
+  - A committed `.lane` (git-config syntax, `[lane] base = dev`) names the
+    branch Lanes are cut from and merged into, for repos on feature-* → dev →
+    main. `lane new` copies the `.worktreeinclude` files in one batched `cp`.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; in
+    ein-bild-wordpress, once its `.lane` is on `dev`, `lane new
+    ein-bild-wordpress x` cuts `feature-x` from `dev` and copies its ~15k
+    WordPress files in about a second.
+
+- [x] [P2] lane: copy what contentreich's tree holds (d34s Lanes plan,
+  ticket 09) (commit `71a1b88`)
+  - Its `wordpress/wp-content/db.php` points at a container path, and some
+    untracked directories are git repos of their own, which git lists as one
+    entry each; both stopped `lane new`. Such a link is now copied as the link
+    (and named), such a directory whole.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; once
+    contentreich's `.lane` is on `dev`, `lane new contentreich-wordpress x`
+    copies its tree and `readlink` on the Lane's `wordpress/wp-content/db.php`
+    shows the container path.
+
+- [x] [P2] lane: find a make `lane-setup` without running anything (d34s Lanes
+  plan, ticket 10) (commit `01a585e`)
+  - `make -n <target>` still runs recipe lines that mention `$(MAKE)`, so
+    sovera1gn's recursive `lane-setup` failed the dry run and `lane new`
+    reported "no lane-setup". Targets now come from make's rule database.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; once
+    sovera1gn's `.lane` is on `dev`, `lane new sovera1gn-n0des x` prints
+    `make lane-setup` and ends with "Lane ready".
+
+- [x] [P2] lane: Worktrunk (`wt`) drives the same Lanes (follows the d34s
+  Lanes plan) (commit `5da3d42`)
+  - `config/worktrunk/config.toml` puts `wt` worktrees at the Lane path
+    (`feature-x` → `~/projects/.agents/worktrees/<repo>/x`) and calls
+    `lane setup` from its pre-start hook and `lane teardown` from its
+    pre-remove hook. User hooks need no approval, so no repo ships a
+    `.config/wt.toml`. Where `wt` is installed, `lane` keeps git's
+    `worktrunk.default-branch` at a `.lane`'s base, and `lane setup --base`
+    refuses a Lane `wt` cut from the wrong branch before it was set.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes, including
+    the `wt` tests in `tests/lane-wt.bats`; after `just rcm-sync`, `wt switch
+    --create feature-x` in a Lanes repo makes the Lane `lane ls` lists, and
+    `wt remove feature-x` runs its `lane-teardown`.
 
 - [x] [P2] mise: `path-dupes` names Bare installs (`pip --user`, `uv tool`,
   pipx, uv's own Pythons) as their own Providers, and lists every Bare install
