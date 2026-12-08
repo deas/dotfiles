@@ -45,7 +45,8 @@
 # .worktreeinclude (gitignore syntax) names the files a Lane needs but git
 # does not carry, such as .env. Those that are gitignored and present in the
 # Main checkout are copied in as plain files, symlinks resolved, before
-# lane-setup runs. The Lane's .worktreeinclude is used, else the Main
+# lane-setup runs. A symlink that does not resolve on the host (it may point
+# into a container) is copied as the link itself. The Lane's .worktreeinclude is used, else the Main
 # checkout's. Claude Code skips this file when a WorktreeCreate hook is set,
 # so lane reads it itself. lane-claude-hook is that hook (and its
 # WorktreeRemove twin); `just claude-lane-hooks` registers both.
@@ -165,7 +166,7 @@ run_entry() {
 # Copy from <main> into <path> the gitignored, untracked files that match
 # the Lane's .worktreeinclude.
 copy_includes() {
-  local main=$1 path=$2 list files n
+  local main=$1 path=$2 list files plain links f n
   list=$path/.worktreeinclude
   [ -f "$list" ] || list=$main/.worktreeinclude
   [ -f "$list" ] || return 0
@@ -173,10 +174,27 @@ copy_includes() {
   git -C "$main" ls-files -z --others --ignored --exclude-from="$list" |
     git -C "$main" check-ignore -z --stdin >"$files" || true
   n=$(tr -cd '\0' <"$files" | wc -c)
+  # A symlink that does not resolve here is copied as the link itself: it
+  # may well resolve where it is used, such as a path inside a container.
+  plain=$(mktemp) links=$(mktemp)
+  while IFS= read -r -d '' f; do
+    if [ -L "$main/$f" ] && [ ! -e "$main/$f" ]; then
+      printf '%s\0' "$f" >>"$links"
+    else
+      printf '%s\0' "$f" >>"$plain"
+    fi
+  done <"$files"
   # One cp per batch, not per file: a WordPress tree is tens of thousands.
-  (cd "$main" && xargs -0 -r cp -pL --parents -t "$path" <"$files") ||
-    { rm -f "$files"; die "copying the .worktreeinclude files failed"; }
-  rm -f "$files"
+  # -R because git lists an untracked nested repo as its directory, once.
+  if ! (cd "$main" &&
+        xargs -0 -r cp -pLR --parents -t "$path" <"$plain" &&
+        xargs -0 -r cp -P --parents -t "$path" <"$links"); then
+    rm -f "$files" "$plain" "$links"; die "copying the .worktreeinclude files failed"
+  fi
+  if [ -s "$links" ]; then
+    say "copied as links, not resolving here: $(tr '\0' ' ' <"$links")"
+  fi
+  rm -f "$files" "$plain" "$links"
   say "copied $n file(s) listed in .worktreeinclude"
 }
 

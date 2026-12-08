@@ -200,6 +200,28 @@ include_fixture() {
   [ -z "$(git -C "$LANE_ROOT/demo/x" status --porcelain)" ]
 }
 
+@test "a listed symlink that does not resolve here is copied as the link" {
+  include_fixture
+  ln -s /usr/share/nowhere/db.php "$LANE_PROJECTS/demo/.env.link"
+  printf '.env.link\n' >>"$LANE_PROJECTS/demo/.gitignore"
+  printf '.env.link\n' >>"$LANE_PROJECTS/demo/.worktreeinclude"
+  git -C "$LANE_PROJECTS/demo" commit --quiet -am "dangling link"
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ "$(readlink "$LANE_ROOT/demo/x/.env.link")" = /usr/share/nowhere/db.php ]
+  [ "$(cat "$LANE_ROOT/demo/x/.env")" = main-env ]
+}
+
+@test "a listed directory that is a git repo of its own is copied whole" {
+  include_fixture
+  git init --quiet "$LANE_PROJECTS/demo/secrets/nested"
+  echo inner >"$LANE_PROJECTS/demo/secrets/nested/file"
+  run "$LANE" new demo x
+  [ "$status" -eq 0 ]
+  [ "$(cat "$LANE_ROOT/demo/x/secrets/nested/file")" = inner ]
+  [ "$(cat "$LANE_ROOT/demo/x/secrets/deep/key")" = key ]
+}
+
 @test "the copies are in place before lane-setup runs" {
   include_fixture
   printf 'lane-setup:\n    cp .env .setup-ran\n' >"$LANE_PROJECTS/demo/justfile"

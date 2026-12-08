@@ -163,6 +163,17 @@ that same `*.md` rule and is never linked.
     ein-bild-wordpress x` cuts `feature-x` from `dev` and copies its ~15k
     WordPress files in about a second.
 
+- [ ] [P2] lane: copy what contentreich's tree holds (d34s Lanes plan,
+  ticket 09) @claude
+  - Its `wordpress/wp-content/db.php` points at a container path, and some
+    untracked directories are git repos of their own, which git lists as one
+    entry each; both stopped `lane new`. Such a link is now copied as the link
+    (and named), such a directory whole.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; once
+    contentreich's `.lane` is on `dev`, `lane new contentreich-wordpress x`
+    copies its tree and `readlink` on the Lane's `wordpress/wp-content/db.php`
+    shows the container path.
+
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
