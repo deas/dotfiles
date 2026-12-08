@@ -100,19 +100,6 @@ that same `*.md` rule and is never linked.
     (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
     added to the cleanup item.
 
-- [ ] [P2] lane: `lane prune` clears Lanes no session will remove (follows
-  the d34s Lanes plan) @claude
-  - Claude Code runs its remove hook only when an interactive session exits,
-    so Lanes of `claude -p` runs and subagents stay. `lane prune [-n]
-    [--min-age <minutes>] [<repo>]` runs `lane rm` on each Lane that is
-    clean, merged and on `feature-<lane>`, but keeps one that a process has
-    as its working directory or in which a file changed within
-    `--min-age` (60) minutes, and says why each Lane stays.
-  - **Observable check (`node`, `sl0p` on h0):** `just test` passes,
-    including the seven prune tests; after a headless `claude -p --worktree
-    x` in d34s and an hour, `lane prune` removes `d34s/x`, and `lane prune
-    -n` before then keeps it for its recent change.
-
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).
@@ -322,6 +309,22 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] lane: `lane prune` clears Lanes no session will remove (follows
+  the d34s Lanes plan) (commit `6b48bc4`)
+  - Claude Code runs its remove hook only when an interactive session exits,
+    so Lanes of `claude -p` runs and subagents stay. `lane prune [-n]
+    [--min-age <minutes>] [<repo>]` runs `lane rm` on each Lane that is
+    clean, merged and on `feature-<lane>`, but keeps one that a process has
+    as its working directory or in which a file changed within
+    `--min-age` (60) minutes, and says why each Lane stays.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes,
+    including the seven prune tests; after a headless `claude -p --worktree
+    x` in d34s and an hour, `lane prune` removes `d34s/x`, and `lane prune
+    -n` before then keeps it for its recent change.
+  - Observed on `node` (`sl0p`) 2026-12-08: a headless `claude -p --worktree
+    prunecheck` in d34s left its Lane; `lane prune -n` kept it ("a file
+    changed in the last 60 minutes"); `lane prune --min-age 0` removed the
+    Lane and its branch. The hour itself was not waited out.
 - [x] [P2] lane: `lane new` / `lane rm`, the tracer bullet of the d34s Lanes
   plan (ticket 02) (commit `f1449f5`)
   - A Lane is a worktree under `~/projects/.agents/worktrees/<repo>/<lane>` on
