@@ -183,6 +183,20 @@ that same `*.md` rule and is never linked.
     sovera1gn's `.lane` is on `dev`, `lane new sovera1gn-n0des x` prints
     `make lane-setup` and ends with "Lane ready".
 
+- [ ] [P2] lane: Worktrunk (`wt`) drives the same Lanes (follows the d34s
+  Lanes plan) @claude
+  - `config/worktrunk/config.toml` puts `wt` worktrees at the Lane path
+    (`feature-x` → `~/projects/.agents/worktrees/<repo>/x`) and calls
+    `lane setup` from its pre-start hook and `lane teardown` from its
+    pre-remove hook. User hooks need no approval, so no repo ships a
+    `.config/wt.toml`. Where `wt` is installed, `lane` keeps git's
+    `worktrunk.default-branch` at a `.lane`'s base, and `lane setup --base`
+    refuses a Lane `wt` cut from the wrong branch before it was set.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes, including
+    the `wt` tests in `tests/lane-wt.bats`; after `just rcm-sync`, `wt switch
+    --create feature-x` in a Lanes repo makes the Lane `lane ls` lists, and
+    `wt remove feature-x` runs its `lane-teardown`.
+
 ## Backlog
 
 - [ ] [P3] mise: clean up what `path-dupes` found on `node` (`sl0p`).

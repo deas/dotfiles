@@ -15,6 +15,13 @@
 #   lane rm  <repo> <lane>   run the repo's lane-teardown, remove the
 #                            Lane's containers, volumes and networks, the
 #                            worktree and the branch
+#   lane setup [--base <branch>] [<dir>]
+#                            in a Lane made by another tool (wt, git), copy
+#                            in the .worktreeinclude files and run the
+#                            repo's lane-setup; <dir> defaults to here
+#   lane teardown [<dir>]    run the repo's lane-teardown and remove the
+#                            Lane's containers, volumes and networks; the
+#                            worktree and branch stay for that tool to remove
 #   lane ls  [<repo>]        list Lanes: repo, lane, branch, and whether
 #                            each is clean, merged and pushed
 #   lane project [<dir>]     print the compose project name of the Lane or
@@ -73,6 +80,14 @@
 #
 # In `lane ls`, merged is as above, and pushed is "yes" when every commit of
 # the branch is on a remote or in the main branch, else "no(<count>)".
+#
+# Worktrunk (wt) drives the same Lanes: config/worktrunk/config.toml puts
+# its worktrees at the Lane path and calls `lane setup` from its pre-start
+# hook and `lane teardown` from its pre-remove hook, so a failing teardown
+# keeps the Lane there too. wt cuts new branches from its default branch, so
+# where wt is installed, `lane new` and `lane setup` keep the git setting
+# worktrunk.default-branch at the base a .lane names. `lane setup --base`
+# refuses a Lane wt cut before that setting was right.
 #
 # Environment
 #   LANE_PROJECTS   where Main checkouts live        (default ~/projects)
@@ -366,6 +381,79 @@ cmd_ls() {
   printf 'REPO LANE BRANCH CLEAN MERGED PUSHED\n%s' "$rows" | column -t
 }
 
+# Set lane_top and lane_main to the Lane holding <dir> and its Main
+# checkout, or die if <dir> is not in a Lane under the root.
+lane_at() {
+  local dir=$1 rootp rel
+  [ -d "$dir" ] || die "no directory $dir"
+  lane_top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) ||
+    die "$dir is not in a git checkout"
+  lane_top=$(cd "$lane_top" && pwd -P)
+  lane_main=$(dirname "$(git -C "$lane_top" rev-parse --path-format=absolute --git-common-dir)")
+  [ "$lane_main" != "$lane_top" ] ||
+    die "$lane_top is a Main checkout, not a Lane"
+  rootp=$(cd "$root" 2>/dev/null && pwd -P) || rootp=$root
+  rel=${lane_top#"$rootp"/}
+  [[ $lane_top = "$rootp"/* && $rel = */* && $rel != */*/* ]] ||
+    die "$lane_top is not a Lane: expected $rootp/<repo>/<lane>"
+}
+
+# Where wt is installed, point its default branch (what `wt switch --create`
+# cuts from and `wt remove` counts as merged) at the base a .lane names.
+# Prints the previous value if it changed it.
+sync_wt_base() {
+  local main=$1 base=$2 old
+  command -v wt >/dev/null && [ -f "$main/.lane" ] || return 0
+  old=$(git -C "$main" config --local worktrunk.default-branch || true)
+  [ "$old" != "$base" ] || return 0
+  git -C "$main" config --local worktrunk.default-branch "$base"
+  say "wt now cuts Lanes of $(basename "$main") from $base, as its .lane says"
+  printf '%s\n' "${old:-(detected)}"
+}
+
+# Copy the includes into the Lane <path> of <main> and run its lane-setup.
+setup_lane() {
+  local main=$1 path=$2 again=$3
+  copy_includes "$main" "$path"
+  if ! run_entry "$path" lane-setup; then
+    say "lane-setup failed; the Lane is kept at $path for a look"
+    say "remove it with: $again"
+    exit 1
+  fi
+}
+
+# Run the Lane <path>'s lane-teardown and remove its runtime.
+teardown_lane() {
+  local path=$1
+  run_entry "$path" lane-teardown ||
+    die "lane-teardown failed; Lane ${path#"$root"/} kept"
+  remove_runtime "$(project_of "$path")"
+}
+
+cmd_setup() {
+  local cut="" base old
+  if [ "${1:-}" = --base ]; then
+    [ $# -ge 2 ] || usage
+    cut=$2; shift 2
+  fi
+  [ $# -le 1 ] || usage
+  lane_at "${1:-.}"
+  base=$(main_branch "$lane_main")
+  old=$(sync_wt_base "$lane_main" "$base")
+  # wt cut this Lane from its old default branch, before the line above
+  # fixed it. Setting it up would build on the wrong base.
+  if [ -n "$old" ] && [ -n "$cut" ] && [ "$cut" != "$base" ]; then
+    die "this Lane was cut from $cut, but .lane names $base; remove it (wt remove -D $(git -C "$lane_top" branch --show-current)) and create it again"
+  fi
+  setup_lane "$lane_main" "$lane_top" "wt remove, or git worktree remove $lane_top"
+}
+
+cmd_teardown() {
+  [ $# -le 1 ] || usage
+  lane_at "${1:-.}"
+  teardown_lane "$lane_top"
+}
+
 cmd_new() {
   [ $# -eq 2 ] || usage
   local main repo name path branch base
@@ -379,15 +467,11 @@ cmd_new() {
   ! git -C "$main" show-ref --verify --quiet "refs/heads/$branch" ||
     die "branch $branch already exists in $main"
   base=$(main_branch "$main")
+  sync_wt_base "$main" "$base" >/dev/null
   mkdir -p "$root/$repo"
   git -C "$main" worktree add --quiet -b "$branch" "$path" "$base" >&2
   say "Lane $repo/$name on $branch from $base"
-  copy_includes "$main" "$path"
-  if ! run_entry "$path" lane-setup; then
-    say "lane-setup failed; the Lane is kept at $path for a look"
-    say "remove it with: $prog rm $1 $name"
-    exit 1
-  fi
+  setup_lane "$main" "$path" "$prog rm $1 $name"
   printf '%s\n' "$path"
 }
 
@@ -411,9 +495,7 @@ cmd_rm() {
     fi
     die "branch $branch is not merged into $base but is pushed (PR still open?); Lane $repo/$name kept"
   fi
-  run_entry "$path" lane-teardown ||
-    die "lane-teardown failed; Lane $repo/$name kept"
-  remove_runtime "$(project_of "$path")"
+  teardown_lane "$path"
   git -C "$main" worktree remove "$path" >&2
   git -C "$main" branch --quiet -D "$branch" >&2
   rmdir "$root/$repo" 2>/dev/null || true
@@ -425,6 +507,8 @@ sub=$1; shift
 case $sub in
   new) cmd_new "$@" ;;
   rm) cmd_rm "$@" ;;
+  setup) cmd_setup "$@" ;;
+  teardown) cmd_teardown "$@" ;;
   ls) cmd_ls "$@" ;;
   project) cmd_project "$@" ;;
   compose) cmd_compose "$@" ;;

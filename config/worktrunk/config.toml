@@ -1,0 +1,18 @@
+# Worktrunk (wt) user config: wt drives Lanes through lane (local/bin/lane),
+# so `wt switch --create feature-x` and `lane new <repo> x` make the same
+# Lane. The process is in the d34s repo, docs/lanes.md.
+#
+# User hooks run without approval; repos ship no .config/wt.toml.
+
+# The Lane path, as lane builds it: feature-<lane> lives at
+# ~/projects/.agents/worktrees/<repo>/<lane>.
+worktree-path = "~/projects/.agents/worktrees/{{ repo }}/{{ branch | replace('feature-', '') | sanitize }}"
+
+# Blocking hooks: a failing lane setup keeps the new worktree for a look; a
+# failing lane teardown (such as sovera1gn-n0des refusing while an instance
+# exists) keeps the Lane. base is only defined when wt creates the branch.
+[pre-start]
+lane = 'lane setup {% if base is defined %}--base "{{ base }}" {% endif %}"{{ worktree_path }}"'
+
+[pre-remove]
+lane = 'lane teardown "{{ worktree_path }}"'
