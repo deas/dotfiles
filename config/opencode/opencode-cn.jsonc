@@ -23,9 +23,9 @@
       "enabled": true,
     },
   },
-  "plugin": [
+  "plugins": [
     "opencode-gemini-auth@latest",
-    "opencode-pty",
+    // "opencode-pty/v2",
     // "oh-my-opencode",
     // "opencode-notifier",
     "opencode-zellij-namer",

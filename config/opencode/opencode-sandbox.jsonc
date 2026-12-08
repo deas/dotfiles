@@ -5,8 +5,8 @@
   "small_model": "github-copilot/claude-sonnet-4.5",
   // "model": "openrouter/minimax/minimax-m2",
   // "small_model": "openrouter/minimax/minimax-m2",
-  "plugin": [
-    // "opencode-pty",
+  "plugins": [
+    // "opencode-pty/v2",
     // "oh-my-opencode",
     // "opencode-notifier",
     // "opencode-zellij-namer",
