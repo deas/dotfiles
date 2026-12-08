@@ -96,3 +96,10 @@ claude_code:
       source: {source: github, repo: anthropics/claude-plugins-official}
       enabled: [skill-creator, code-modernization, security-guidance]
       disabled: []
+    # Worktrunk's plugin: config guidance for `wt`, the 🤖/💬 session markers
+    # in `wt list`, and the /wt-diff pane. It needs the `wt` CLI, which comes
+    # from pacman, not from this repo. Unpinned, tracks the default branch.
+    worktrunk:
+      source: {source: github, repo: max-sixty/worktrunk}
+      enabled: [worktrunk]
+      disabled: []
