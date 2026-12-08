@@ -29,6 +29,12 @@ rcm-sync:
 rcm-clean:
   find "$HOME" -maxdepth 3 -xtype l -ok rm {} \;
 
+# Give Claude Code worktree sessions and subagents real Lanes: register the
+# lane-claude-hook WorktreeCreate and WorktreeRemove hooks in
+# ~/.claude/settings.json, which is not tracked here. Safe to re-run.
+claude-lane-hooks:
+  "$HOME/.local/bin/lane-claude-hook" install
+
 # Record the shell commands coding agents run in atuin, tagged by agent
 # (`atuin search --author '$all-agent'`). atuin writes the hooks into each
 # agent's own config, none of it tracked here; safe to re-run (also after an

@@ -38,7 +38,8 @@
 # Main checkout are copied in as plain files, symlinks resolved, before
 # lane-setup runs. The Lane's .worktreeinclude is used, else the Main
 # checkout's. Claude Code skips this file when a WorktreeCreate hook is set,
-# so lane reads it itself.
+# so lane reads it itself. lane-claude-hook is that hook (and its
+# WorktreeRemove twin); `just claude-lane-hooks` registers both.
 #
 # Runtime names follow the compose project: <repo>-<lane> in a Lane, <repo>
 # in a Main checkout. `lane project` derives it from the path each time and

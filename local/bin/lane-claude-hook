@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# lane-claude-hook - Claude Code's WorktreeCreate and WorktreeRemove hooks,
+# as thin adapters over `lane`, so that --worktree sessions, background
+# sessions and subagents with worktree isolation each get a real Lane.
+#
+# Usage
+#   lane-claude-hook create              WorktreeCreate: reads the hook
+#                                        payload on stdin, runs `lane new`,
+#                                        prints the Lane's path
+#   lane-claude-hook remove              WorktreeRemove: reads the payload,
+#                                        runs `lane rm`; exits non-zero and
+#                                        keeps the Lane unless it is clean
+#                                        and merged
+#   lane-claude-hook install [<file>]    register both hooks in Claude
+#                                        Code's user settings (default
+#                                        ~/.claude/settings.json); safe to
+#                                        re-run
+#
+# create: the repo is the one holding the payload's cwd (from a Lane, its
+# Main checkout), the Lane name is the payload's name, lower-cased with
+# anything but letters, digits and dashes turned into dashes. `lane new`
+# copies the .worktreeinclude files itself: Claude Code skips that file
+# when this hook is set.
+#
+# remove: only a path under the Lane root is a Lane. Anything else is kept
+# with a non-zero exit, and so is a Lane `lane rm` refuses (uncommitted,
+# unmerged); Claude Code then reports the exit and stderr and leaves it.
+# Claude Code never runs this hook for a finished subagent: those Lanes stay
+# until `lane rm`, and `lane ls` shows them.
+#
+# Needs jq. Environment as for `lane` (LANE_PROJECTS, LANE_ROOT).
+set -euo pipefail
+
+prog="lane-claude-hook"
+here=$(dirname "$0")
+lane=$here/lane
+projects=${LANE_PROJECTS:-$HOME/projects}
+root=${LANE_ROOT:-$projects/.agents/worktrees}
+
+die() { printf '%s: %s\n' "$prog" "$*" >&2; exit 1; }
+
+usage() {
+  sed -n '/^# Usage/,/^# create:/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2
+  exit 2
+}
+
+command -v jq >/dev/null || die "needs jq"
+
+# The Main checkout of the repo holding <dir>, also when <dir> is in a Lane.
+main_of() {
+  local common
+  common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) ||
+    die "$1 is not in a git checkout"
+  [ "$(basename "$common")" = .git ] || die "$1: no Main checkout for git dir $common"
+  dirname "$common"
+}
+
+cmd_create() {
+  local payload name cwd main out
+  payload=$(cat)
+  name=$(jq -er '.name' <<<"$payload") || die "payload has no name"
+  cwd=$(jq -r '.cwd // empty' <<<"$payload")
+  cwd=${cwd:-$PWD}
+  name=$(tr '[:upper:]' '[:lower:]' <<<"$name" | sed 's/[^a-z0-9-]/-/g; s/^[^a-z0-9]*//')
+  [ -n "$name" ] || die "payload name has nothing usable as a Lane name"
+  main=$(main_of "$cwd")
+  # stdout must carry the path alone: keep only lane's last line.
+  out=$("$lane" new "$main" "$name")
+  printf '%s\n' "${out##*$'\n'}"
+}
+
+cmd_remove() {
+  local path rootp parent
+  path=$(jq -er '.worktree_path' <<<"$(cat)") || die "payload has no worktree_path"
+  [ -d "$path" ] || exit 0
+  path=$(cd "$path" && pwd -P)
+  rootp=$(cd "$root" 2>/dev/null && pwd -P) || die "$path is not a Lane (no Lane root $root); kept"
+  parent=$(dirname "$(dirname "$path")")
+  [ "$parent" = "$rootp" ] || die "$path is not a Lane under $rootp; kept"
+  exec "$lane" rm "$(main_of "$path")" "$(basename "$path")"
+}
+
+cmd_install() {
+  local file=${1:-$HOME/.claude/settings.json} tmp
+  # Expanded by the shell Claude Code runs the hook in, not here.
+  # shellcheck disable=SC2016
+    local hook='"$HOME/.local/bin/lane-claude-hook"'
+  mkdir -p "$(dirname "$file")"
+  [ -s "$file" ] || { (umask 077; echo '{}' >"$file"); }
+  tmp=$(mktemp "$file.XXXXXX")
+  # Drop earlier entries of ours, then add one per event: re-running is a
+  # no-op. Writing through the original keeps its mode.
+  jq --arg c "$hook create" --arg r "$hook remove" '
+    def ours: any(.hooks[]?; (.command // "") | contains("lane-claude-hook"));
+    def put(ev; cmd):
+      .hooks[ev] = ([(.hooks[ev] // [])[] | select(ours | not)]
+                    + [{hooks: [{type: "command", command: cmd}]}]);
+    .hooks //= {} | put("WorktreeCreate"; $c) | put("WorktreeRemove"; $r)
+  ' "$file" >"$tmp" || { rm -f "$tmp"; die "cannot update $file"; }
+  cat "$tmp" >"$file"
+  rm -f "$tmp"
+  for ev in WorktreeCreate WorktreeRemove; do
+    [ "$(jq --arg e "$ev" '.hooks[$e] | length' "$file")" -eq 1 ] ||
+      printf '%s: warning: %s has other hooks too in %s\n' "$prog" "$ev" "$file" >&2
+  done
+  printf '%s: registered WorktreeCreate and WorktreeRemove in %s\n' "$prog" "$file" >&2
+}
+
+[ $# -ge 1 ] || usage
+sub=$1; shift
+case $sub in
+  create) [ $# -eq 0 ] || usage; cmd_create ;;
+  remove) [ $# -eq 0 ] || usage; cmd_remove ;;
+  install) [ $# -le 1 ] || usage; cmd_install "$@" ;;
+  -h|--help|help) usage ;;
+  *) printf '%s: unknown command: %s\n' "$prog" "$sub" >&2; usage ;;
+esac

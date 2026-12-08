@@ -140,6 +140,18 @@ that same `*.md` rule and is never linked.
     checkout. Running containers are the lock; needs jq.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
     suite, including the four fixed-port tests.
+- [ ] [P2] lane: Claude Code hook adapter (d34s Lanes plan, ticket 07)
+  @claude
+  - `lane-claude-hook create|remove` are Claude Code's `WorktreeCreate` and
+    `WorktreeRemove` hooks over `lane new` and `lane rm`: a `--worktree`
+    session or subagent gets a Lane with its `.worktreeinclude` files; on
+    removal only a clean, merged Lane goes, anything else is kept with a
+    non-zero exit. Subagent Lanes are never removed by Claude Code: `lane rm`.
+  - `just claude-lane-hooks` registers both in `~/.claude/settings.json`.
+  - **Observable check (`node`, `sl0p` on h0):** `just test` passes; after
+    `just claude-lane-hooks`, `claude --worktree` in a repo opens a session
+    whose cwd is under `~/projects/.agents/worktrees/<repo>/`, and `lane ls`
+    lists it.
 
 ## Backlog
 
