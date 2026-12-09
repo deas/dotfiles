@@ -27,6 +27,21 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] shell: Worktrunk's shell integration, so `wt switch` cds the
+  shell @claude
+  - `wt config shell init` evaluated in `tag-node/config/s0n/rc.d/60-deas.sh`
+    (bash) and `tag-desktop/zshrc` (zsh), probed with `command -v wt`; not
+    `wt config shell install`, which appends to the seeded `~/.bashrc`.
+    Nushell stays out: its wrapper is a generated file that goes stale on a
+    `wt` upgrade.
+  - Observable check: in a new interactive shell, `type -t wt` says
+    `function`; `wt switch <branch>` moves `$PWD` into that worktree and
+    back; `$WORKTRUNK_DIRECTIVE_CD_FILE` is empty afterwards; `wt config show`
+    says "Shell integration active"; `wt <TAB>` completes. On `node` (h0,
+    bash 5.3, wt 0.81.0) all were seen. On `desktop` only a `zsh -f` load
+    of the init was seen (`wt` a function, completion bound); the full
+    zshrc on a workstation is still to check.
+
 - [ ] [P2] agents: every seat gets Worktrunk's agent plugins
   (worktrunk.dev/claude-code): Claude Code's `worktrunk@worktrunk`, declared
   in `config/s0u/overlay.d/00-base.yml`, and for codex, opencode, pi, omp and

@@ -139,3 +139,11 @@ export NVM_DIR="$HOME/.nvm"
 if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh)"
 fi
+
+# worktrunk: `wt` as a shell function, so `wt switch` cds this shell into the
+# worktree, plus completion. Here rather than `wt config shell install`, which
+# would append its own line. Needs compinit, which antigen has run by now;
+# without it wt skips completion silently.
+if command -v wt >/dev/null 2>&1; then
+  eval "$(wt config shell init zsh)"
+fi

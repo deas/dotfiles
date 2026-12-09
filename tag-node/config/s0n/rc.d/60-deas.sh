@@ -96,6 +96,17 @@ if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate bash)"
 fi
 
+# --- worktrunk ---------------------------------------------------------------
+# `wt` is a shell function wrapping the binary, so `wt switch` can cd this
+# shell into the worktree (the binary writes the target to a file the
+# function reads) and `wt` gets tab completion. Not `wt config shell install`:
+# that appends to ~/.bashrc, which is seeded and never edited. The wrapper
+# only catches a bare `wt`; `git wt` or a binary path keeps the directory.
+# Lanes come from config/worktrunk/config.toml; see d34s docs/lanes.md.
+if command -v wt >/dev/null 2>&1; then
+  eval "$(wt config shell init bash)"
+fi
+
 # --- direnv ------------------------------------------------------------------
 # Probed, never installed by us: the node project's own env comes from mise, but
 # third-party checkouts ship an `.envrc` and expect the hook, and an un-hooked
