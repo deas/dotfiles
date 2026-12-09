@@ -32,8 +32,7 @@ that same `*.md` rule and is never linked.
   - `wt config shell init` evaluated in `tag-node/config/s0n/rc.d/60-deas.sh`
     (bash) and `tag-desktop/zshrc` (zsh), probed with `command -v wt`; not
     `wt config shell install`, which appends to the seeded `~/.bashrc`.
-    Nushell stays out: its wrapper is a generated file that goes stale on a
-    `wt` upgrade.
+    Nushell stays out; it has its own Backlog item.
   - Observable check: in a new interactive shell, `type -t wt` says
     `function`; `wt switch <branch>` moves `$PWD` into that worktree and
     back; `$WORKTRUNK_DIRECTIVE_CD_FILE` is empty afterwards; `wt config show`
@@ -130,6 +129,17 @@ that same `*.md` rule and is never linked.
     added to the cleanup item.
 
 ## Backlog
+
+- [ ] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
+  shell too. Its wrapper is a generated file, `wt config shell install nu`
+  writes it to nu's vendor autoload directory, and an older one warns "shell
+  wrapper is out of date" after a `wt` upgrade. So no copy checked in here,
+  as `config/nushell/zoxide.nu` is: a `just` recipe, run by `provision` and
+  `upgrade` like `wt-agents`, reinstalls it where both `wt` and `nu` exist.
+  - Observable check: after `just provision`, a new `nu` has `wt` as a
+    custom command, `wt switch <branch>` moves `$env.PWD` into that worktree
+    and back, `wt config show` says "Shell integration active", and
+    `wt <TAB>` completes subcommands. Say which profile it was seen on.
 
 - [ ] [P3] hermes: Worktrunk activity markers for hermes sessions. Worktrunk
   ships no hermes plugin; its "Agent CLIs without a plugin" table maps session
