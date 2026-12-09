@@ -27,6 +27,36 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
+  shell too @claude
+  - `just wt-nu` runs `wt config shell install nu`, which writes the
+    generated wrapper to `~/.local/share/nushell/vendor/autoload/wt.nu`; nu
+    loads that directory itself, so `config/nushell/` is untouched. No copy
+    checked in, as `config/nushell/zoxide.nu` is: an older wrapper warns
+    "shell wrapper is out of date" after a `wt` upgrade, so `provision` and
+    `upgrade` both run `wt-nu`. Skipped where `wt` or `nu` is missing.
+  - Observable check: after `just wt-nu`, a new `nu` has `wt` as a custom
+    command, `wt switch <branch>` moves `$env.PWD` into that worktree and
+    back, `wt config show` says "Shell integration active", and `wt <TAB>`
+    completes subcommands. On `node` (h0, nu 0.117.0, wt 0.81.0): all seen
+    but `<TAB>` itself, for which the completer `nu-complete wt` was called
+    and returned `switch` for `wt sw`; a second `just wt-nu` says "Already
+    configured". `desktop` not seen.
+
+- [ ] [P2] shell: Worktrunk's shell integration, so `wt switch` cds the
+  shell @claude
+  - `wt config shell init` evaluated in `tag-node/config/s0n/rc.d/60-deas.sh`
+    (bash) and `tag-desktop/zshrc` (zsh), probed with `command -v wt`; not
+    `wt config shell install`, which appends to the seeded `~/.bashrc`.
+    Nushell has its own item.
+  - Observable check: in a new interactive shell, `type -t wt` says
+    `function`; `wt switch <branch>` moves `$PWD` into that worktree and
+    back; `$WORKTRUNK_DIRECTIVE_CD_FILE` is empty afterwards; `wt config show`
+    says "Shell integration active"; `wt <TAB>` completes. On `node` (h0,
+    bash 5.3, wt 0.81.0) all were seen. On `desktop` only a `zsh -f` load
+    of the init was seen (`wt` a function, completion bound); the full
+    zshrc on a workstation is still to check.
+
 - [ ] [P2] agents: every seat gets Worktrunk's agent plugins
   (worktrunk.dev/claude-code): Claude Code's `worktrunk@worktrunk`, declared
   in `config/s0u/overlay.d/00-base.yml`, and for codex, opencode, pi, omp and
