@@ -27,18 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] mise: omp upgrade blocked by aube's trust-downgrade check on
-  `chromium-bidi@157.0.8090-0` (pinned by puppeteer-core 25.18.1); exclude
-  exactly that version for `npm:@oh-my-pi/pi-coding-agent` in tag-node's
-  h0.toml @claude
-  - Reviewed 2026-12-09: since 157.0.8080-0 (2026-09-30) chromium-bidi is
-    published by Google's `chrome-devtools-npm` from Chromium (repo README:
-    source moved to Chromium), without provenance; 10.4.0 was the one
-    GitHub-OIDC release. Re-review each time puppeteer bumps the pin.
-  - **Observable check (`node`, `sl0p` on h0):** `mise upgrade` exits 0 and
-    `mise ls npm:@oh-my-pi/pi-coding-agent` shows 19.4.9; `omp --version`
-    runs.
-
 - [ ] [P2] agents: every seat gets Worktrunk's agent plugins
   (worktrunk.dev/claude-code): Claude Code's `worktrunk@worktrunk`, declared
   in `config/s0u/overlay.d/00-base.yml`, and for codex, opencode, pi, omp and
@@ -338,6 +326,18 @@ that same `*.md` rule and is never linked.
     this up without asking first.
 
 ## Done
+
+- [x] [P2] mise: omp upgrade blocked by aube's trust-downgrade check on
+  `chromium-bidi@157.0.8090-0` (pinned by puppeteer-core 25.18.1); exclude
+  exactly that version for `npm:@oh-my-pi/pi-coding-agent` in tag-node's
+  h0.toml
+  - Reviewed 2026-12-09: since 157.0.8080-0 (2026-09-30) chromium-bidi is
+    published by Google's `chrome-devtools-npm` from Chromium (repo README:
+    source moved to Chromium), without provenance; 10.4.0 was the one
+    GitHub-OIDC release. Re-review each time puppeteer bumps the pin.
+  - **Observable check (`node`, `sl0p` on h0):** `mise upgrade` exits 0 and
+    `mise ls npm:@oh-my-pi/pi-coding-agent` shows 19.4.9; `omp --version`
+    runs.
 
 - [x] [P2] lane: `lane prune` clears Lanes no session will remove (follows
   the d34s Lanes plan) (commit `6b48bc4`)
