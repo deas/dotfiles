@@ -26,9 +26,14 @@ node = "26"
   "@googleworkspace/cli",
 ] }
 "npm:@mariozechner/pi-coding-agent" = "latest"
+# chromium-bidi moved into Chromium (2026-09-30) and is now published by
+# Google's chrome-devtools-npm without provenance, so aube's no-downgrade trust
+# policy rejects it against the one OIDC-published 10.4.0. Reviewed
+# 2026-12-09; exclude only the exact version puppeteer-core pins, and
+# re-review when the pin moves.
 "npm:@oh-my-pi/pi-coding-agent" = { version = "latest", allow_builds = [
   "@oh-my-pi/pi-coding-agent",
-] }
+], trust_policy_excludes = ["chromium-bidi@157.0.8090-0"] }
 "npm:@playwright/mcp" = "0.0.83"
 "npm:@opencode/cli" = { version = "latest", allow_builds = ["@opencode/cli"] }
 # Google Antigravity CLI (`agy`); registry resolves to
