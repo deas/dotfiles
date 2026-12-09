@@ -27,12 +27,28 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
+  shell too @claude
+  - `just wt-nu` runs `wt config shell install nu`, which writes the
+    generated wrapper to `~/.local/share/nushell/vendor/autoload/wt.nu`; nu
+    loads that directory itself, so `config/nushell/` is untouched. No copy
+    checked in, as `config/nushell/zoxide.nu` is: an older wrapper warns
+    "shell wrapper is out of date" after a `wt` upgrade, so `provision` and
+    `upgrade` both run `wt-nu`. Skipped where `wt` or `nu` is missing.
+  - Observable check: after `just wt-nu`, a new `nu` has `wt` as a custom
+    command, `wt switch <branch>` moves `$env.PWD` into that worktree and
+    back, `wt config show` says "Shell integration active", and `wt <TAB>`
+    completes subcommands. On `node` (h0, nu 0.117.0, wt 0.81.0): all seen
+    but `<TAB>` itself, for which the completer `nu-complete wt` was called
+    and returned `switch` for `wt sw`; a second `just wt-nu` says "Already
+    configured". `desktop` not seen.
+
 - [ ] [P2] shell: Worktrunk's shell integration, so `wt switch` cds the
   shell @claude
   - `wt config shell init` evaluated in `tag-node/config/s0n/rc.d/60-deas.sh`
     (bash) and `tag-desktop/zshrc` (zsh), probed with `command -v wt`; not
     `wt config shell install`, which appends to the seeded `~/.bashrc`.
-    Nushell stays out; it has its own Backlog item.
+    Nushell has its own item.
   - Observable check: in a new interactive shell, `type -t wt` says
     `function`; `wt switch <branch>` moves `$PWD` into that worktree and
     back; `$WORKTRUNK_DIRECTIVE_CD_FILE` is empty afterwards; `wt config show`
@@ -129,17 +145,6 @@ that same `*.md` rule and is never linked.
     added to the cleanup item.
 
 ## Backlog
-
-- [ ] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
-  shell too. Its wrapper is a generated file, `wt config shell install nu`
-  writes it to nu's vendor autoload directory, and an older one warns "shell
-  wrapper is out of date" after a `wt` upgrade. So no copy checked in here,
-  as `config/nushell/zoxide.nu` is: a `just` recipe, run by `provision` and
-  `upgrade` like `wt-agents`, reinstalls it where both `wt` and `nu` exist.
-  - Observable check: after `just provision`, a new `nu` has `wt` as a
-    custom command, `wt switch <branch>` moves `$env.PWD` into that worktree
-    and back, `wt config show` says "Shell integration active", and
-    `wt <TAB>` completes subcommands. Say which profile it was seen on.
 
 - [ ] [P3] hermes: Worktrunk activity markers for hermes sessions. Worktrunk
   ships no hermes plugin; its "Agent CLIs without a plugin" table maps session

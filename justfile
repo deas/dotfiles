@@ -79,6 +79,22 @@ wt-agents mode="":
   fi
   [ ${#failed[@]} -eq 0 ] || { echo "wt-agents: failed: ${failed[*]}" >&2; exit 1; }
 
+# Worktrunk's shell integration for nushell: `wt` as a custom command, so
+# `wt switch` cds the shell, plus completion. Bash and zsh eval
+# `wt config shell init` from their rc files; nu cannot eval, so `wt` writes
+# its wrapper to nu's vendor autoload directory (outside this repo), which nu
+# loads on its own. The file is generated, and an older one warns "shell
+# wrapper is out of date", so provision and upgrade both rewrite it.
+
+# Write Worktrunk's nushell wrapper where both wt and nu are installed
+wt-nu:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if ! command -v wt >/dev/null || ! command -v nu >/dev/null; then
+    echo "wt-nu: no wt or no nu, skipped"; exit 0
+  fi
+  wt -y config shell install nu </dev/null
+
 # Create a repomix output file
 [no-cd]
 repomix:
@@ -130,15 +146,17 @@ provision *args:
   mise exec -- ansible-galaxy collection install --force -p "$ANSIBLE_COLLECTIONS_PATH" \
     "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
   mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home {{args}}
-  # What s0u does not reach: Worktrunk's plugin for the other agents. A
-  # failure there is reported, it does not fail the provision.
+  # What s0u does not reach: Worktrunk's plugin for the other agents and its
+  # nushell wrapper. A failure there is reported, it does not fail the provision.
   "{{just_executable()}}" --justfile "{{justfile()}}" wt-agents \
     || echo "provision: wt-agents failed (run \`just wt-agents\`)" >&2
+  "{{just_executable()}}" --justfile "{{justfile()}}" wt-nu \
+    || echo "provision: wt-nu failed (run \`just wt-nu\`)" >&2
 
 # The upgrade sweep: what `provision` installs but never moves, because nothing
 # here pins it. The agent skills that track a branch (`asm update`), every
 # installed Claude Code plugin, Worktrunk's plugin for the other agents
-# (`wt-agents refresh`), and the hermes gateway, which upgrades itself
+# (`wt-agents refresh`) and its nushell wrapper (`wt-nu`), and the hermes gateway, which upgrades itself
 # (`hermes update`: snapshot, rollback, config migration, restart). Tools are
 # not swept: the mise pins are this repo's, so bumping one is an edit here.
 # Each step probes for its tool and one failing step does not stop the next.
@@ -168,6 +186,8 @@ upgrade:
   fi
   echo "upgrade: worktrunk plugins of the other agents"
   "{{just_executable()}}" --justfile "{{justfile()}}" wt-agents refresh || failed+=(wt-agents)
+  echo "upgrade: worktrunk nushell wrapper"
+  "{{just_executable()}}" --justfile "{{justfile()}}" wt-nu || failed+=(wt-nu)
   if [ -x "$HOME/.local/bin/hermes" ]; then
     if "$HOME/.local/bin/hermes" update --check | grep -q 'Up to date'; then
       echo "upgrade: hermes is up to date"
