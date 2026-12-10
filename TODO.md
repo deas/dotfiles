@@ -27,6 +27,28 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] opencode: context7 MCP from the seat manifest, not a dead
+  `localhost:8080` @claude
+  - The three `config/opencode/*.jsonc` hardcoded context7 at the old desktop
+    unit's `localhost:8080`; on `node` (h0) nothing listens there, while the
+    shared server is on `mcp_host:8932`. s0u (sovera1gn-n0des 149fedf, ADR-0055
+    amendment) now writes opencode's servers into `~/.config/opencode/opencode.json`
+    from a top-level `mcp_servers` + `opencode.mcp`, so the overlay declares
+    the servers once and the `.jsonc` files drop context7 (they load later and
+    would win). `opencode-sandbox.jsonc` is out of scope (container).
+  - Blocked on the s0u change reaching the node: it sits on sovera1gn-n0des's
+    local `dev`, and the operator must push it before `just provision` can
+    pick it up. Don't merge this branch before then.
+  - Observable check: after `just provision`, `~/.config/opencode/opencode.json`
+    has `mcp.context7` at `http://172.17.42.1:8932/mcp`; `opencode debug config
+    --standalone` shows it alongside huggingface and the rest, also under
+    `OPENCODE_CONFIG=…/opencode-cn.jsonc` and `-omoc`; `opencode mcp list`
+    shows context7 connected; `~/.claude.json` still has context7 at the same
+    URL. Seen so far, on `node` (h0): the three `.jsonc` files parse and keep
+    their other servers, minus context7. `desktop` not seen: without a seat.yml
+    the `port`-style context7 is skipped there, so opencode on a workstation
+    loses context7 until a desktop fragment gives it a `url` (Backlog).
+
 - [ ] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
   shell too @claude
   - `just wt-nu` runs `wt config shell install nu`, which writes the
@@ -145,6 +167,13 @@ that same `*.md` rule and is never linked.
     added to the cleanup item.
 
 ## Backlog
+
+- [ ] [P3] s0u: a desktop fragment for context7 without a seat manifest.
+  On a workstation no seat.yml exists, so s0u skips `port`-style servers and
+  opencode/Claude Code get no context7. Either give `tag-desktop` an overlay
+  fragment with a `url` for the local `mcp-context7.service` (127.0.0.1:8080),
+  or retire that unit. Check how a deep-merge of `{port:}` with `{url:}`
+  resolves first.
 
 - [ ] [P3] hermes: Worktrunk activity markers for hermes sessions. Worktrunk
   ships no hermes plugin; its "Agent CLIs without a plugin" table maps session

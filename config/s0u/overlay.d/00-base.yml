@@ -49,6 +49,30 @@ hermes:
     IMAGE_TOOLS_DEBUG: "false"
     HERMES_MAX_ITERATIONS: "90"
 
+# The MCP servers, declared once for every harness; each harness selects its
+# own names (`claude_code.mcp`, `opencode.mcp`) and s0u resolves them against
+# the seat manifest the same way for both.
+mcp_servers:
+  # Host and port from the seat manifest's estate (`mcp_host`, `mcp_ports`);
+  # skipped with a warning where there is no manifest.
+  context7: {port: mcp-context7}
+  # A native user service on loopback (ADR-0041), only where the node runs it
+  # for this seat (`feature: playwright` in the manifest).
+  playwright: {host: 127.0.0.1, port: mcp-playwright, feature: playwright}
+  # The key stays in the delivered secret file: Claude Code reads it through a
+  # headersHelper, opencode through `{file:...}`, so it never lands in either
+  # harness's config.
+  tavily: {url: "https://mcp.tavily.com/mcp/", bearer_secret: tavily.key}
+  # Keyless, and opt-in for the size of its replies.
+  cve-now: {url: "https://mcp.cve.now/mcp"}
+
+# opencode's servers go into ~/.config/opencode/opencode.json, a real file s0u
+# owns beside the rcm-linked opencode.jsonc. Never ship that path from this
+# repo, and never declare a selected name in config/opencode/*.jsonc: those
+# load after it and would win.
+opencode:
+  mcp: [context7]
+
 claude_code:
   model: claude-opus-4-8
   permissions:
@@ -59,22 +83,11 @@ claude_code:
     deny:
       - Bash(rm -rf /*)
 
-  # Which declared servers to wire. A seat's fragment REPLACES this list.
-  # playwright is declared but not selected by default: its ~23 browser tools
-  # are the largest tool surface here, and cve-now's replies are large.
+  # Which declared servers (top-level `mcp_servers`) to wire. A seat's
+  # fragment REPLACES this list. playwright is declared but not selected by
+  # default: its ~23 browser tools are the largest tool surface here, and
+  # cve-now's replies are large.
   mcp: [context7, tavily]
-  mcp_servers:
-    # Host and port from the seat manifest's estate (`mcp_host`, `mcp_ports`);
-    # skipped with a warning where there is no manifest.
-    context7: {port: mcp-context7}
-    # A native user service on loopback (ADR-0041), only where the node runs it
-    # for this seat (`feature: playwright` in the manifest).
-    playwright: {host: 127.0.0.1, port: mcp-playwright, feature: playwright}
-    # The key stays in the delivered secret file; Claude Code reads it through
-    # a headersHelper when it connects, so it never lands in ~/.claude.json.
-    tavily: {url: "https://mcp.tavily.com/mcp/", bearer_secret: tavily.key}
-    # Keyless, and opt-in for the size of its replies.
-    cve-now: {url: "https://mcp.cve.now/mcp"}
 
   # Claude Code plugins, keyed by marketplace (the key is upstream's
   # marketplace name). `disabled:` is the tombstone: it disables and removes.
