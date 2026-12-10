@@ -44,8 +44,11 @@ that same `*.md` rule and is never linked.
     real 0600 files with context7 at `http://172.17.42.1:8932/mcp`, and
     `agy mcp list` shows context7 `enabled` at that URL. omp has no `mcp list`
     (it reads the words as a prompt), so omp is unchecked beyond its file.
-    hermes is NOT wired yet: an s0u bug skipped it (fix 7439657, unpushed);
-    its hand-typed context7 entries are unchanged and correct.
+    hermes, after a second provision at s0u 7439657 (changed=0):
+    `hermes config get mcp_servers` and `hermes -p htt config get mcp_servers`
+    both show context7 at that URL, enabled; htt's `webfront`
+    (127.0.0.1:8090) is untouched. Every part of this item's check has been
+    seen on `node` except a live omp connection; ready for a human to close.
   - Observable check: after `just provision`, both JSON files exist with
     context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
     unchanged in `default` and `htt` (the hand-typed entries already match),
