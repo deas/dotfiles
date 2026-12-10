@@ -172,8 +172,9 @@ that same `*.md` rule and is never linked.
   On a workstation no seat.yml exists, so s0u skips `port`-style servers and
   opencode/Claude Code get no context7. Either give `tag-desktop` an overlay
   fragment with a `url` for the local `mcp-context7.service` (127.0.0.1:8080),
-  or retire that unit. Check how a deep-merge of `{port:}` with `{url:}`
-  resolves first.
+  or retire that unit. A `url` outranks a `port` merged under it, and is
+  wired even without a seat.yml (sovera1gn-n0des 4eee175 pins this in
+  `test_a_url_outranks_a_port_merged_under_it`).
 
 - [ ] [P3] hermes: Worktrunk activity markers for hermes sessions. Worktrunk
   ships no hermes plugin; its "Agent CLIs without a plugin" table maps session
