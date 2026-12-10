@@ -29,6 +29,9 @@ playwright:
 # hardening; the node its bind, ports and public names and, as delivered
 # files, its credentials and allowlists. Nothing here is a secret.
 hermes:
+  # MCP servers set through `hermes config set`, in each of `mcp_profiles`
+  # (default: [default]); servers not selected are left alone.
+  mcp: [context7]
   # hermes's managed scope: applied over every profile, and `hermes config
   # set` refuses to change these.
   managed_env:
@@ -71,6 +74,15 @@ mcp_servers:
 # repo, and never declare a selected name in config/opencode/*.jsonc: those
 # load after it and would win.
 opencode:
+  mcp: [context7]
+
+# The same selection for agy (~/.gemini/config/mcp_config.json) and omp
+# (~/.omp/agent/mcp.json), both files s0u owns: never ship them from here.
+# tavily is left out of these and hermes's: none of them can read a key from
+# a file, so s0u would only skip it with a warning.
+agy:
+  mcp: [context7]
+omp:
   mcp: [context7]
 
 claude_code:

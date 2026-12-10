@@ -12,6 +12,11 @@ claude_code:
       enabled: [obsidian]
       disabled: []
 
+# sl0p's hermes has an `htt` profile beside `default`; both get the base's
+# MCP selection.
+hermes:
+  mcp_profiles: [default, htt]
+
 # The ssh-agent at login (keychain): one agent per boot, reattached on later
 # logins, loading the seat's OWN key (a missing file is skipped). Never a
 # forwarded operator agent, and no `clear: true`, which suits a human, not an

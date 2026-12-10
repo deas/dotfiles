@@ -27,6 +27,24 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
+  - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
+    `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
+    `omp: {mcp: [...]}` → `~/.omp/agent/mcp.json`, `hermes: {mcp: [...],
+    mcp_profiles: [...]}` via `hermes config set` (default profile list
+    `[default]`; sl0p also has `htt`). Each takes `mcp_absent:` as a tombstone.
+    `00-base.yml` already has a `hermes:` key (managed_env), so merge into it.
+    tavily is skipped for all three (they can't read a key from a file); agy
+    skips `type: sse`. Never rcm-ship those two JSON paths: this repo has
+    `omp/agent/models.yml` only, and neither file exists in sl0p's home today.
+  - Selected in `00-base.yml` (`agy`, `omp`, `hermes.mcp`); sl0p's
+    `50-sl0p.yml` sets `hermes.mcp_profiles: [default, htt]`, since `htt` is
+    sl0p's own profile. The s0u side was pushed (sovera1gn-n0des 091d0ab).
+  - Observable check: after `just provision`, both JSON files exist with
+    context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
+    unchanged in `default` and `htt` (the hand-typed entries already match),
+    and htt's `webfront` untouched. On `node` (h0); `desktop` has no hermes.
+
 - [ ] [P2] opencode: context7 MCP from the seat manifest, not a dead
   `localhost:8080` @claude
   - The three `config/opencode/*.jsonc` hardcoded context7 at the old desktop
@@ -36,9 +54,8 @@ that same `*.md` rule and is never linked.
     from a top-level `mcp_servers` + `opencode.mcp`, so the overlay declares
     the servers once and the `.jsonc` files drop context7 (they load later and
     would win). `opencode-sandbox.jsonc` is out of scope (container).
-  - Blocked on the s0u change reaching the node: it sits on sovera1gn-n0des's
-    local `dev`, and the operator must push it before `just provision` can
-    pick it up. Don't merge this branch before then.
+  - The s0u change was pushed (sovera1gn-n0des dev, 091d0ab); the check waits
+    on devops refreshing the node mirror and a `just provision`.
   - Observable check: after `just provision`, `~/.config/opencode/opencode.json`
     has `mcp.context7` at `http://172.17.42.1:8932/mcp`; `opencode debug config
     --standalone` shows it alongside huggingface and the rest, also under
@@ -167,22 +184,6 @@ that same `*.md` rule and is never linked.
     added to the cleanup item.
 
 ## Backlog
-
-- [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay
-  - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
-    `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
-    `omp: {mcp: [...]}` → `~/.omp/agent/mcp.json`, `hermes: {mcp: [...],
-    mcp_profiles: [...]}` via `hermes config set` (default profile list
-    `[default]`; sl0p also has `htt`). Each takes `mcp_absent:` as a tombstone.
-    `00-base.yml` already has a `hermes:` key (managed_env), so merge into it.
-    tavily is skipped for all three (they can't read a key from a file); agy
-    skips `type: sse`. Never rcm-ship those two JSON paths: this repo has
-    `omp/agent/models.yml` only, and neither file exists in sl0p's home today.
-  - Depends on the opencode item's s0u push reaching the node.
-  - Observable check: after `just provision`, both JSON files exist with
-    context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
-    unchanged in `default` and `htt` (the hand-typed entries already match),
-    and htt's `webfront` untouched. On `node` (h0); `desktop` has no hermes.
 
 - [ ] [P3] s0u: a desktop fragment for context7 without a seat manifest.
   On a workstation no seat.yml exists, so s0u skips `port`-style servers and
