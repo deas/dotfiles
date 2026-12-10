@@ -168,6 +168,22 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay
+  - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
+    `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
+    `omp: {mcp: [...]}` → `~/.omp/agent/mcp.json`, `hermes: {mcp: [...],
+    mcp_profiles: [...]}` via `hermes config set` (default profile list
+    `[default]`; sl0p also has `htt`). Each takes `mcp_absent:` as a tombstone.
+    `00-base.yml` already has a `hermes:` key (managed_env), so merge into it.
+    tavily is skipped for all three (they can't read a key from a file); agy
+    skips `type: sse`. Never rcm-ship those two JSON paths: this repo has
+    `omp/agent/models.yml` only, and neither file exists in sl0p's home today.
+  - Depends on the opencode item's s0u push reaching the node.
+  - Observable check: after `just provision`, both JSON files exist with
+    context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
+    unchanged in `default` and `htt` (the hand-typed entries already match),
+    and htt's `webfront` untouched. On `node` (h0); `desktop` has no hermes.
+
 - [ ] [P3] s0u: a desktop fragment for context7 without a seat manifest.
   On a workstation no seat.yml exists, so s0u skips `port`-style servers and
   opencode/Claude Code get no context7. Either give `tag-desktop` an overlay
