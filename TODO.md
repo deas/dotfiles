@@ -40,6 +40,12 @@ that same `*.md` rule and is never linked.
   - Selected in `00-base.yml` (`agy`, `omp`, `hermes.mcp`); sl0p's
     `50-sl0p.yml` sets `hermes.mcp_profiles: [default, htt]`, since `htt` is
     sl0p's own profile. The s0u side was pushed (sovera1gn-n0des 091d0ab).
+  - Seen on `node` (h0), after provision at s0u 091d0ab: both JSON files are
+    real 0600 files with context7 at `http://172.17.42.1:8932/mcp`, and
+    `agy mcp list` shows context7 `enabled` at that URL. omp has no `mcp list`
+    (it reads the words as a prompt), so omp is unchecked beyond its file.
+    hermes is NOT wired yet: an s0u bug skipped it (fix 7439657, unpushed);
+    its hand-typed context7 entries are unchanged and correct.
   - Observable check: after `just provision`, both JSON files exist with
     context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
     unchanged in `default` and `htt` (the hand-typed entries already match),
@@ -61,8 +67,16 @@ that same `*.md` rule and is never linked.
     --standalone` shows it alongside huggingface and the rest, also under
     `OPENCODE_CONFIG=…/opencode-cn.jsonc` and `-omoc`; `opencode mcp list`
     shows context7 connected; `~/.claude.json` still has context7 at the same
-    URL. Seen so far, on `node` (h0): the three `.jsonc` files parse and keep
-    their other servers, minus context7. `desktop` not seen: without a seat.yml
+    URL. Seen on `node` (h0), after provision at s0u 091d0ab / dotfiles
+    29a72f1: `opencode.json` is a real 0600 file with `mcp.servers.context7`
+    at that URL; `opencode debug config --standalone` loads it and then
+    `opencode.jsonc` (huggingface and the rest intact); no `.jsonc` names
+    context7; `~/.claude.json` unchanged; the endpoint answers `initialize`
+    with 200. NOT seen: context7 connected. opencode 2.4.6's `mcp list
+    --standalone` prints "No MCP servers configured" here even for the
+    pre-change `opencode.jsonc` in a scratch XDG_CONFIG_HOME, so that check
+    can't be run this way; a real opencode session calling a context7 tool
+    is still needed. `desktop` not seen: without a seat.yml
     the `port`-style context7 is skipped there, so opencode on a workstation
     loses context7 until a desktop fragment gives it a `url` (Backlog).
 
@@ -184,6 +198,12 @@ that same `*.md` rule and is never linked.
     added to the cleanup item.
 
 ## Backlog
+
+- [ ] [P3] omp: its default model is retired. A bare `omp <prompt>` on h0
+  gets `410 Gone` for `nvidia/llama-3.1-nemotron-70b-instruct` (end of life
+  2026-11-15). Nothing in this repo names that model (`omp/agent/models.yml`
+  doesn't): it's omp's own default or saved choice. Pick a live default and
+  decide whether this repo should declare it.
 
 - [ ] [P3] s0u: a desktop fragment for context7 without a seat manifest.
   On a workstation no seat.yml exists, so s0u skips `port`-style servers and
