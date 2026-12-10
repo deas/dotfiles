@@ -202,6 +202,23 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P2] gws: re-authenticate on h0 through a Personal-mode OAuth project
+  (README-gws.md "One-time setup — browser side"). The current credential
+  (External / `Testing` project `sl0p-507808`, logged in 2025-09-25) has
+  expired after 7 days: `gws auth status` shows `token_valid: false`. The
+  browser steps need a human (new project, Desktop client, enable the
+  Drive/Gmail/Sheets/Calendar APIs); the node-side `gws auth login` over an
+  SSH tunnel follows.
+  - Observable check, on `node` (h0, `sl0p`), which is the only place gws
+    runs unattended: `gws auth status` shows the new project's `client_id`,
+    and `gws drive files list --params '{"pageSize":1}'` plus one Gmail call
+    (`gws gmail users messages list --params '{"userId":"me","maxResults":1}'`)
+    exit 0 **more than 7 days after consent**. Then delete the README's
+    Status note.
+  - If Personal mode refuses a @gmail.com account or Gmail's restricted
+    scopes, record that in the README and fall back to publishing an
+    External app (README "Fallback: publish an External app").
+
 - [ ] [P3] omp: its default model is retired. A bare `omp <prompt>` on h0
   gets `410 Gone` for `nvidia/llama-3.1-nemotron-70b-instruct` (end of life
   2026-11-15). Nothing in this repo names that model (`omp/agent/models.yml`
