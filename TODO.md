@@ -27,6 +27,22 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls @claude
+  knows the Hyprland API. Point `workspace.library` at
+  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
+  repo does the same in its `.luarc.json`). Check first that rcm links a
+  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
+  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
+    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
+    lists the API, and no "undefined global `hl`/`o`" diagnostics.
+  - 2026-12-11: rcm does not link dotfiles nested in a directory (`lsrc`
+    omits the tracked `config/nvim/.neoconf.json`; it is absent from
+    `~/.config/nvim`), so a `.luarc.json` here would never reach
+    `~/.config/hypr`. Done nvim-side instead, in the untagged
+    `config/nvim/lua/plugins/hypr-lua.lua`: a `.lua` file in a `config/hypr`
+    dir gets its own lua_ls root, with the stubs library and the `hl`/`o`
+    globals; off where no stubs dir exists, so a no-op on `node`.
+
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -441,14 +457,6 @@ that same `*.md` rule and is never linked.
   - Every machine drifts to whatever was HEAD at its last update.
   - **2026-10-24: the human decided not to commit the lockfile.** Do not pick
     this up without asking first.
-- [ ] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls
-  knows the Hyprland API. Point `workspace.library` at
-  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
-  repo does the same in its `.luarc.json`). Check first that rcm links a
-  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
-  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
-    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
-    lists the API, and no "undefined global `hl`/`o`" diagnostics.
 - [ ] [P2] mise/nix: `fennel` on every machine, for a plain Fennel REPL
   outside nvim (`fennel` 1.6.1 is in Arch extra and nixpkgs). Untagged
   root, since it is useful on `node` too. `fennel-ls` is not part of this
