@@ -506,7 +506,6 @@ return {
       vim.list_extend(opts.ensure_installed, {
         -- Could likely do ths a bit cleaner using "neovim/nvim-lspconfig" opts
         "clojure-lsp", -- TODO: Still not covered by Clojure Extra?
-        "fennel-language-server",
       })
     end,
   },

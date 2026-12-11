@@ -71,6 +71,17 @@ that same `*.md` rule and is never linked.
       Caveat: Mason now lists 0.2.1-1 as an "update"; updating all in
       `:Mason` would downgrade it.
   - Not done: the optional fennel-ls Neovim docset.
+  - Desktop, first start: fennel-ls did not install;
+    `mason-lspconfig.settings` `ensure_installed` lacked `fennel_ls`. A later
+    start installed it with no config change, so most likely the spec was
+    not yet deployed then (pull / `rcm-sync` / `luarocks`); cause not
+    confirmed.
+  - `fennel-language-server` was still installed everywhere because
+    `config/nvim/lua/plugins/random.lua` listed it for mason.nvim; that line
+    is removed. Already-installed copies stay (disabled) until
+    `:MasonUninstall fennel-language-server`. Seen on `node`: mason.nvim's
+    `ensure_installed` no longer has it; a `.fnl` buffer still attaches only
+    `fennel_ls` (plus copilot), `K`/`gd` LSP, `\ee` on `(+ 1 2)` logs `3`.
   - **Not yet seen on `desktop`** (where the `lang.clojure` extra also
     configures Conjure, and `luarocks` must be present for Mason).
 
