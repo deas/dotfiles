@@ -56,7 +56,10 @@ that same `*.md` rule and is never linked.
       `chunk: 42`. `:messages` only E1568 (the pty does not answer nvim's
       background-colour query; not the config). `<leader>jo`'s picker was
       not driven, only its mapping (`Yarepl! start`) checked.
-  - Not yet seen: `hypr` on `desktop`; `hypr_remote` from `node`.
+  - Seen from `node` to `desktop` (batman), with the human's go-ahead:
+    `Yarepl! start hypr_remote`, then `<leader>jl` on `1 + 2` and on
+    `_VERSION`: the REPL printed `3` and `Lua 5.5` (Hyprland embeds Lua 5.5).
+  - Not yet seen: `hypr` (local `hyprctl repl`) on `desktop`.
 
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
