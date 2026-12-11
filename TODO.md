@@ -441,6 +441,59 @@ that same `*.md` rule and is never linked.
   - Every machine drifts to whatever was HEAD at its last update.
   - **2026-10-24: the human decided not to commit the lockfile.** Do not pick
     this up without asking first.
+- [ ] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls
+  knows the Hyprland API. Point `workspace.library` at
+  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
+  repo does the same in its `.luarc.json`). Check first that rcm links a
+  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
+  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
+    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
+    lists the API, and no "undefined global `hl`/`o`" diagnostics.
+- [ ] [P2] mise/nix: `fennel` on every machine, for a plain Fennel REPL
+  outside nvim (`fennel` 1.6.1 is in Arch extra and nixpkgs). Untagged
+  root, since it is useful on `node` too. `fennel-ls` is not part of this
+  item: Mason installs it (see the nvim Fennel item); nixpkgs' `fennel-ls`
+  0.2.4 is the fallback if Mason's version is too old.
+  - Observable check, on both `desktop` and `node`: after `just provision`,
+    `fennel --version` runs and `fennel` starts a REPL that evaluates
+    `(+ 1 2)`.
+- [ ] [P2] nvim: Fennel support as a plugin spec (`lua/plugins/fennel.lua`,
+  like `qml.lua`): Conjure (default client `conjure.client.fennel.nfnl`, plus
+  the in-nvim Lua client), nfnl declared (it is in `lazy-lock.json` with no
+  spec), and fennel-ls as the one Fennel server, installed by Mason
+  (`ensure_installed`), like the other servers in this config. Mason
+  installs fennel-ls through LuaRocks, so `luarocks` and a Lua must be on the
+  machine (both are on `node`; check `desktop`). The Mason registry
+  (2026-12-10) pins `0.2.1-1` while LuaRocks has `0.2.4-1`: try pinning
+  `fennel-ls@0.2.4-1` in Mason; if that fails or `0.2.1` is too old, take
+  nixpkgs' `fennel-ls` instead and set `mason = false`. Mason also has
+  `fennel-language-server`, which is already installed on `node`; disable it.
+  Optional: the Neovim docset for fennel-ls in
+  `~/.local/share/fennel-ls/docsets/nvim.lua`. Also find out why Conjure is
+  not installed although the `lang.clojure` extra is on.
+  - Observable check, on `node` (untagged, so also on `desktop`): Mason
+    shows fennel-ls installed and the version in use is recorded; a `.fnl`
+    buffer attaches only fennel-ls; `<localleader>ee` on `(+ 1 2)` logs 3;
+    the same in a `.lua` buffer evaluates in nvim; saving a `.fnl` file under
+    a `.nfnl.fnl` root writes the `.lua`; `:messages` empty at start.
+- [ ] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl`
+  (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
+  Lua, and its stdio client may not suit `hyprctl repl` (readline, needs a
+  terminal; `hyprctl-remote repl` refuses without one). Targets: `rlwrap lua`,
+  `luajit`, `fennel`, `hyprctl repl` on the desktop, `hyprctl-remote repl`
+  from `node`.
+  - Observable check: from a `.lua` buffer, send a line to `lua` on `node`
+    and to `hyprctl repl` on `desktop`; the result shows in the REPL window.
+    Same from `node` through `hyprctl-remote repl` once the gate key is set up.
+- [ ] [P3] hypr: `hyprctl-gate` cannot eval real Lua remotely. It splits
+  `$SSH_ORIGINAL_COMMAND` on whitespace, so `eval`/`repl '<code>'` breaks on
+  any code with spaces. Option: a fixed verb that reads the code from stdin
+  (or base64) and passes it as one argv. **Needs a human decision**: it
+  changes what the gate's header promises, and the key can already run
+  anything as the desktop user.
+  - Observable check, on `node` → `desktop`:
+    `echo 'return hl.get_active_window().class' | hyprctl-remote <verb>` prints the class, and `journalctl -t hyprctl-gate`
+    logs the request.
 
 ## Done
 
