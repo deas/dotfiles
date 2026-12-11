@@ -27,6 +27,53 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: Fennel support as a plugin spec (`lua/plugins/fennel.lua`, @claude
+  like `qml.lua`): Conjure (default client `conjure.client.fennel.nfnl`, plus
+  the in-nvim Lua client), nfnl declared (it is in `lazy-lock.json` with no
+  spec), and fennel-ls as the one Fennel server, installed by Mason
+  (`ensure_installed`), like the other servers in this config. Mason
+  installs fennel-ls through LuaRocks, so `luarocks` and a Lua must be on the
+  machine (both are on `node`; check `desktop`). The Mason registry
+  (2026-12-10) pins `0.2.1-1` while LuaRocks has `0.2.4-1`: try pinning
+  `fennel-ls@0.2.4-1` in Mason; if that fails or `0.2.1` is too old, take
+  nixpkgs' `fennel-ls` instead and set `mason = false`. Mason also has
+  `fennel-language-server`, which is already installed on `node`; disable it.
+  Optional: the Neovim docset for fennel-ls in
+  `~/.local/share/fennel-ls/docsets/nvim.lua`. Also find out why Conjure is
+  not installed although the `lang.clojure` extra is on.
+  - Observable check, on `node` (untagged, so also on `desktop`): Mason
+    shows fennel-ls installed and the version in use is recorded; a `.fnl`
+    buffer attaches only fennel-ls; `<localleader>ee` on `(+ 1 2)` logs 3;
+    the same in a `.lua` buffer evaluates in nvim; saving a `.fnl` file under
+    a `.nfnl.fnl` root writes the `.lua`; `:messages` empty at start.
+  - Conjure was missing on `node` because `tag-node/config/nvim/lazyvim.json`
+    shadows the root one there and has no `lang.clojure` extra; not a bug.
+    So this spec adds Conjure itself (on `desktop` it merges with the extra).
+  - Done in `config/nvim/lua/plugins/fennel.lua`. Conjure restricted to
+    `clojure`, `fennel`, `lua` (its default list also attaches to python,
+    rust, sql, ruby, … and starts their REPLs: a change on `desktop`). In
+    Fennel and Lua buffers Conjure's `K`/`gd` are off, so LSP hover and
+    go-to-definition stay. fennel-ls pinned `fennel_ls@0.2.4-1` through
+    mason-lspconfig with `mason = false` (else LazyVim queues the unversioned
+    name first and gets 0.2.1-1); `fennel_language_server` disabled.
+  - Seen on `node` (h0, `sl0p`), headless LazyVim in a scratch git project
+    with a trusted `.nfnl.fnl` (trust removed after):
+    - `.fnl` buffer: LSP clients `fennel_ls` (server_info `fennel-ls 0.2.4`)
+      and copilot, no `fennel_language_server`; `K` = Hover, `gd` = Goto
+      Definition (LSP); `\ee` on `(+ 1 2)` logs `3`; `:w` writes
+      `lua/demo.lua` (`-- [nfnl] fnl/demo.fnl`, compiled body).
+    - `.lua` buffer: lua_ls attached, `K`/`gd` LSP; `\eb` on
+      `local x = 40 / return x + 2` logs `res = 42`.
+    - `:messages` empty at start and after both.
+    - Pin: after `:MasonUninstall fennel-ls`, a normal (UI, in a pty) start
+      reinstalled `pkg:luarocks/fennel-ls@0.2.4-1`; `fennel-ls --version`
+      0.2.4. Headless starts skip mason-lspconfig's `ensure_installed`.
+      Caveat: Mason now lists 0.2.1-1 as an "update"; updating all in
+      `:Mason` would downgrade it.
+  - Not done: the optional fennel-ls Neovim docset.
+  - **Not yet seen on `desktop`** (where the `lang.clojure` extra also
+    configures Conjure, and `luarocks` must be present for Mason).
+
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -441,25 +488,6 @@ that same `*.md` rule and is never linked.
   - Every machine drifts to whatever was HEAD at its last update.
   - **2026-10-24: the human decided not to commit the lockfile.** Do not pick
     this up without asking first.
-- [ ] [P2] nvim: Fennel support as a plugin spec (`lua/plugins/fennel.lua`,
-  like `qml.lua`): Conjure (default client `conjure.client.fennel.nfnl`, plus
-  the in-nvim Lua client), nfnl declared (it is in `lazy-lock.json` with no
-  spec), and fennel-ls as the one Fennel server, installed by Mason
-  (`ensure_installed`), like the other servers in this config. Mason
-  installs fennel-ls through LuaRocks, so `luarocks` and a Lua must be on the
-  machine (both are on `node`; check `desktop`). The Mason registry
-  (2026-12-10) pins `0.2.1-1` while LuaRocks has `0.2.4-1`: try pinning
-  `fennel-ls@0.2.4-1` in Mason; if that fails or `0.2.1` is too old, take
-  nixpkgs' `fennel-ls` instead and set `mason = false`. Mason also has
-  `fennel-language-server`, which is already installed on `node`; disable it.
-  Optional: the Neovim docset for fennel-ls in
-  `~/.local/share/fennel-ls/docsets/nvim.lua`. Also find out why Conjure is
-  not installed although the `lang.clojure` extra is on.
-  - Observable check, on `node` (untagged, so also on `desktop`): Mason
-    shows fennel-ls installed and the version in use is recorded; a `.fnl`
-    buffer attaches only fennel-ls; `<localleader>ee` on `(+ 1 2)` logs 3;
-    the same in a `.lua` buffer evaluates in nvim; saving a `.fnl` file under
-    a `.nfnl.fnl` root writes the `.lua`; `:messages` empty at start.
 - [ ] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl`
   (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
   Lua, and its stdio client may not suit `hyprctl repl` (readline, needs a
