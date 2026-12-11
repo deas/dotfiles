@@ -27,6 +27,16 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl` @claude
+  (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
+  Lua, and its stdio client may not suit `hyprctl repl` (readline, needs a
+  terminal; `hyprctl-remote repl` refuses without one). Targets: `rlwrap lua`,
+  `luajit`, `fennel`, `hyprctl repl` on the desktop, `hyprctl-remote repl`
+  from `node`.
+  - Observable check: from a `.lua` buffer, send a line to `lua` on `node`
+    and to `hyprctl repl` on `desktop`; the result shows in the REPL window.
+    Same from `node` through `hyprctl-remote repl` once the gate key is set up.
+
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -441,15 +451,6 @@ that same `*.md` rule and is never linked.
   - Every machine drifts to whatever was HEAD at its last update.
   - **2026-10-24: the human decided not to commit the lockfile.** Do not pick
     this up without asking first.
-- [ ] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl`
-  (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
-  Lua, and its stdio client may not suit `hyprctl repl` (readline, needs a
-  terminal; `hyprctl-remote repl` refuses without one). Targets: `rlwrap lua`,
-  `luajit`, `fennel`, `hyprctl repl` on the desktop, `hyprctl-remote repl`
-  from `node`.
-  - Observable check: from a `.lua` buffer, send a line to `lua` on `node`
-    and to `hyprctl repl` on `desktop`; the result shows in the REPL window.
-    Same from `node` through `hyprctl-remote repl` once the gate key is set up.
 - [ ] [P3] hypr: `hyprctl-gate` cannot eval real Lua remotely. It splits
   `$SSH_ORIGINAL_COMMAND` on whitespace, so `eval`/`repl '<code>'` breaks on
   any code with spaces. Option: a fixed verb that reads the code from stdin
