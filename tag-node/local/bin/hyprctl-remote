@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Run hyprctl on a desktop from this node: the calling end of hyprctl-gate
+# (tag-desktop/local/bin/hyprctl-gate, the desktop's ssh forced command).
+#
+#   hyprctl-remote [--host=USER@HOST] [--key=FILE] [--ipv4] [--] <hyprctl args>
+#
+#   hyprctl-remote --host=deas@batman.fritz.box --key=~/.ssh/id_ed25519_batman_hyprctl --ipv4 -j clients
+#   export HYPRCTL_REMOTE=deas@batman.fritz.box HYPRCTL_REMOTE_KEY=~/.ssh/id_ed25519_batman_hyprctl
+#   hyprctl-remote -j activewindow
+#   hyprctl-remote repl                     # interactive, needs a terminal
+#
+# Target, each flag over its environment variable:
+#   --host=USER@HOST  HYPRCTL_REMOTE       required; anything ssh accepts as a
+#                                          destination, an ssh alias included
+#   --key=FILE        HYPRCTL_REMOTE_KEY   the key the gate is installed for;
+#                                          sent alone (IdentitiesOnly), so
+#                                          ssh offers no other key first
+#   --ipv4            HYPRCTL_REMOTE_IPV4=1  connect over IPv4, for a from=
+#                                          on the gate line naming an IPv4
+#                                          address while the host also
+#                                          resolves over IPv6
+# Without --key, ssh picks keys as it normally does (agent, config).
+# Options are long-only because hyprctl owns the short ones (-j, -i, -r);
+# the first argument that is not one of ours starts hyprctl's.
+#
+# WHY ARGUMENTS MAY NOT CONTAIN WHITESPACE: ssh joins the argv into one
+# string, and the gate splits that string on whitespace again, without a
+# shell. An argument with a space would arrive as several, so it is refused
+# here instead of silently changing meaning. Write eval/dispatch Lua without
+# spaces, or use the repl.
+#
+# What the desktop answers is private: `clients` carries every window title.
+# And dispatch/eval/repl can start programs there as the desktop user, which
+# is what the gate allows; see its header before handing this to an agent
+# that runs unattended.
+#
+# Non-interactive runs use BatchMode, so a missing key or unknown host key
+# fails at once instead of waiting for a prompt nobody answers.
+set -euo pipefail
+
+usage() {
+  echo "usage: hyprctl-remote [--host=USER@HOST] [--key=FILE] [--ipv4] [--] <hyprctl args>" >&2
+  echo "       target from --host or HYPRCTL_REMOTE, key from --key or HYPRCTL_REMOTE_KEY" >&2
+  exit 2
+}
+
+host="${HYPRCTL_REMOTE:-}"
+key="${HYPRCTL_REMOTE_KEY:-}"
+ipv4="${HYPRCTL_REMOTE_IPV4:-}"
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+  --host=*) host=${1#*=} ;;
+  --key=*) key=${1#*=} ;;
+  --host | --key)
+    [[ $# -ge 2 ]] || usage
+    if [[ $1 == --host ]]; then host=$2; else key=$2; fi
+    shift
+    ;;
+  --ipv4) ipv4=1 ;;
+  --help) usage ;;
+  --)
+    shift
+    break
+    ;;
+  *) break ;;
+  esac
+  shift
+done
+
+[[ -n $host ]] || { echo "hyprctl-remote: no target: --host=USER@HOST or HYPRCTL_REMOTE" >&2; usage; }
+[[ $# -gt 0 ]] || usage
+
+for a in "$@"; do
+  if [[ $a =~ [[:space:]] ]]; then
+    echo "hyprctl-remote: argument contains whitespace, the gate would split it: '$a'" >&2
+    exit 2
+  fi
+done
+
+opts=()
+if [[ -n $key ]]; then
+  key=${key/#\~/$HOME}
+  [[ -r $key ]] || { echo "hyprctl-remote: key not readable: $key" >&2; exit 2; }
+  opts+=(-i "$key" -o IdentitiesOnly=yes)
+fi
+[[ $ipv4 == 1 ]] && opts+=(-4)
+
+if [[ $1 == repl && $# -eq 1 ]]; then
+  if [[ -t 0 && -t 1 ]]; then
+    opts+=(-t)
+  else
+    echo "hyprctl-remote: interactive repl needs a terminal; pass a Lua expression instead" >&2
+    exit 2
+  fi
+else
+  opts+=(-o BatchMode=yes)
+fi
+
+exec ssh "${opts[@]}" -- "$host" hyprctl "$@"

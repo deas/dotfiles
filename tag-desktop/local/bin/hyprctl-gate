@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ssh forced command: a key that may run `hyprctl <args>` on THIS desktop and
+# nothing else. It lets an agent on another machine (sl0p on h0) inspect, or
+# drive, the Hyprland session without a login shell here.
+#
+# Install it per key, in ~/.ssh/authorized_keys on the desktop:
+#
+#   restrict,pty,from="192.168.178.137",command="/home/deas/.local/bin/hyprctl-gate" ssh-ed25519 AAAA… sl0p-hyprctl@h0
+#
+#   restrict   no port/agent/X11 forwarding, no pty
+#   pty        given back, for the interactive `hyprctl repl`
+#   from=      h0's LAN address; the caller connects over IPv4 (--ipv4)
+#              so the source address stays that one
+#
+# Caller side: tag-node/local/bin/hyprctl-remote, e.g.
+#   hyprctl-remote --host=deas@batman.fritz.box \
+#     --key=~/.ssh/id_ed25519_batman_hyprctl --ipv4 -j clients
+#
+# WHAT IT DOES NOT LIMIT: hyprctl itself. `dispatch` (hl.dsp.exec_cmd),
+# `eval` and `repl` start programs, so this key can still run anything as the
+# desktop user, through the compositor rather than the ssh session. What it
+# removes is the shell, the forwarding and every other source address. For
+# read-only access, narrow the subcommands here to an exact allowlist
+# (clients, monitors, workspaces, activewindow, layers, devices, version,
+# status, each with an optional -j) and refuse the rest.
+#
+# Even read-only output is private: `clients` returns every window title,
+# private browser tabs included.
+#
+# HOW: $SSH_ORIGINAL_COMMAND is split on whitespace and exec'd as argv, never
+# through a shell, so ; | $( ) reach hyprctl as plain characters. The price is
+# that an argument cannot contain spaces: write eval/dispatch Lua without
+# them, or use the repl. An ssh login does not carry the session's
+# HYPRLAND_INSTANCE_SIGNATURE, so the newest live socket under
+# $XDG_RUNTIME_DIR/hypr is used. Every request goes to the journal:
+# journalctl -t hyprctl-gate (an interactive repl's input is not logged).
+set -euo pipefail
+
+read -r -a req <<<"${SSH_ORIGINAL_COMMAND:-}"
+if [[ ${req[0]:-} != hyprctl ]]; then
+  echo "hyprctl-gate: only hyprctl <args>" >&2
+  exit 1
+fi
+
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+  for sock in "$XDG_RUNTIME_DIR"/hypr/*/.socket.sock; do
+    [[ -S $sock && (-z ${newest:-} || $sock -nt $newest) ]] && newest=$sock
+  done
+  if [[ -z ${newest:-} ]]; then
+    echo "hyprctl-gate: no running Hyprland session for $(id -un)" >&2
+    exit 1
+  fi
+  HYPRLAND_INSTANCE_SIGNATURE=$(basename "$(dirname "$newest")")
+  export HYPRLAND_INSTANCE_SIGNATURE
+fi
+
+logger -t hyprctl-gate -- "$SSH_ORIGINAL_COMMAND" || true
+exec hyprctl "${req[@]:1}"
