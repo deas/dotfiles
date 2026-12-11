@@ -27,34 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls @claude
-  knows the Hyprland API. Point `workspace.library` at
-  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
-  repo does the same in its `.luarc.json`). Check first that rcm links a
-  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
-  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
-    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
-    lists the API, and no "undefined global `hl`/`o`" diagnostics.
-  - 2026-12-11: rcm does not link dotfiles nested in a directory (`lsrc`
-    omits the tracked `config/nvim/.neoconf.json`; it is absent from
-    `~/.config/nvim`), so a `.luarc.json` here would never reach
-    `~/.config/hypr`. Done nvim-side instead, in the untagged
-    `config/nvim/lua/plugins/hypr-lua.lua`: a `.lua` file in a `config/hypr`
-    dir gets its own lua_ls root, with the stubs library and the `hl`/`o`
-    globals; off where no stubs dir exists, so a no-op on `node`.
-  - Seen on `node` (h0), headless LazyVim with `g:hypr_stubs` pointed at
-    `hl.meta.lua` extracted from Arch's hyprland-0.57.2-4 package (h0 has no
-    Hyprland), on a `.config/hypr/bindings.lua`: lua_ls root is that dir,
-    settings carry the stubs library and `{ "hl", "o" }`; hover on
-    `hl.unbind` gives `fun(key: string):nil`; completion after `hl.` lists
-    the API (48 items: `bind`, `config`, `dispatch`, `dsp`, …); a planted
-    `surely_undefined_xyz()` is flagged `undefined-global`, `hl`/`o` are not.
-    Without the override, no extra settings (the off path). An ordinary Lua
-    buffer (`config/nvim/lua/config/options.lua`) keeps root
-    `config/nvim`. `:messages` empty. stylua `--check` clean.
-  - **Not yet seen on `desktop`**, with the real `/usr/share/hypr/stubs` and
-    `~/.config/hypr`: the item's observable check still has to be run there.
-
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -532,6 +504,35 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls
+  knows the Hyprland API. Point `workspace.library` at
+  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
+  repo does the same in its `.luarc.json`). Check first that rcm links a
+  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
+  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
+    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
+    lists the API, and no "undefined global `hl`/`o`" diagnostics.
+  - 2026-12-11: rcm does not link dotfiles nested in a directory (`lsrc`
+    omits the tracked `config/nvim/.neoconf.json`; it is absent from
+    `~/.config/nvim`), so a `.luarc.json` here would never reach
+    `~/.config/hypr`. Done nvim-side instead, in the untagged
+    `config/nvim/lua/plugins/hypr-lua.lua`: a `.lua` file in a `config/hypr`
+    dir gets its own lua_ls root, with the stubs library and the `hl`/`o`
+    globals; off where no stubs dir exists, so a no-op on `node`.
+  - Seen on `node` (h0), headless LazyVim with `g:hypr_stubs` pointed at
+    `hl.meta.lua` extracted from Arch's hyprland-0.57.2-4 package (h0 has no
+    Hyprland), on a `.config/hypr/bindings.lua`: lua_ls root is that dir,
+    settings carry the stubs library and `{ "hl", "o" }`; hover on
+    `hl.unbind` gives `fun(key: string):nil`; completion after `hl.` lists
+    the API (48 items: `bind`, `config`, `dispatch`, `dsp`, …); a planted
+    `surely_undefined_xyz()` is flagged `undefined-global`, `hl`/`o` are not.
+    Without the override, no extra settings (the off path). An ordinary Lua
+    buffer (`config/nvim/lua/config/options.lua`) keeps root
+    `config/nvim`. `:messages` empty. stylua `--check` clean.
+  - Seen on `desktop` by the human, 2026-12-11, with the real
+    `/usr/share/hypr/stubs` and `~/.config/hypr/bindings.lua`: hover on
+    `hl.unbind` shows the stub signature, completion after `hl.` lists the
+    API, no undefined-global `hl`/`o` diagnostics. Approved and closed.
 - [x] [P2] mise: omp upgrade blocked by aube's trust-downgrade check on
   `chromium-bidi@157.0.8090-0` (pinned by puppeteer-core 25.18.1); exclude
   exactly that version for `npm:@oh-my-pi/pi-coding-agent` in tag-node's
