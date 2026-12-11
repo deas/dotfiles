@@ -514,6 +514,21 @@ that same `*.md` rule and is never linked.
   - Observable check, on `node` → `desktop`:
     `echo 'return hl.get_active_window().class' | hyprctl-remote <verb>` prints the class, and `journalctl -t hyprctl-gate`
     logs the request.
+- [ ] [P3] rcm: `config/nvim/.neoconf.json` (and `.gitignore`) are tracked
+  but never linked: rcm skips dotfiles nested in a directory. Decide whether
+  `.neoconf.json` should reach `~/.config/nvim` (e.g. a `hooks/post-up` link)
+  or be dropped from the repo.
+  - Observable check, on `node` and `desktop`: either
+    `~/.config/nvim/.neoconf.json` links to the repo and `:Neoconf show`
+    reflects it, or the file is gone and nothing referenced it.
+- [ ] [P3] rcm: untracked files at the repo root get linked into `$HOME` as
+  dotfiles. On `node` (h0) `lsrc` lists `~/.fritzbox.json`,
+  `~/.46552_Steffan_BlowerDoor.pdf`, `~/.BC600_report.pdf`,
+  `~/.discover-network.sh`, `~/.tailscale-policy.jsonc`, `~/.mise.toml` and
+  more, from files left in the checkout. Move them out of the repo (a human
+  decides where), and consider an `EXCLUDES` pattern for stray types.
+  - Observable check: `lsrc` lists none of them, and `just rcm-clean` has
+    removed their dangling links.
 
 ## Done
 
