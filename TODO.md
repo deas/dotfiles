@@ -449,22 +449,30 @@ that same `*.md` rule and is never linked.
   - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
     nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
     lists the API, and no "undefined global `hl`/`o`" diagnostics.
-- [ ] [P2] mise/nix: `fennel` and `fennel-ls` on every machine. `fennel`
-  1.6.1 is in Arch extra (pacman) and nixpkgs; `fennel-ls` is not in pacman,
-  so it comes from nix (nixpkgs has 0.2.4). Untagged root, since a plain
-  Lua/Fennel REPL is useful on `node` too.
+- [ ] [P2] mise/nix: `fennel` on every machine, for a plain Fennel REPL
+  outside nvim (`fennel` 1.6.1 is in Arch extra and nixpkgs). Untagged
+  root, since it is useful on `node` too. `fennel-ls` is not part of this
+  item: Mason installs it (see the nvim Fennel item); nixpkgs' `fennel-ls`
+  0.2.4 is the fallback if Mason's version is too old.
   - Observable check, on both `desktop` and `node`: after `just provision`,
-    `fennel --version` and `fennel-ls --version` run, and `fennel` starts a
-    REPL that evaluates `(+ 1 2)`.
+    `fennel --version` runs and `fennel` starts a REPL that evaluates
+    `(+ 1 2)`.
 - [ ] [P2] nvim: Fennel support as a plugin spec (`lua/plugins/fennel.lua`,
   like `qml.lua`): Conjure (default client `conjure.client.fennel.nfnl`, plus
   the in-nvim Lua client), nfnl declared (it is in `lazy-lock.json` with no
-  spec), and fennel-ls as the one Fennel server (Mason installs
-  `fennel-language-server` too; disable that one). Optional: the Neovim
-  docset for fennel-ls in `~/.local/share/fennel-ls/docsets/nvim.lua`.
-  Depends on the `fennel-ls` item above. Also find out why Conjure is not
-  installed although the `lang.clojure` extra is on.
-  - Observable check, on `node` (untagged, so also on `desktop`): a `.fnl`
+  spec), and fennel-ls as the one Fennel server, installed by Mason
+  (`ensure_installed`), like the other servers in this config. Mason
+  installs fennel-ls through LuaRocks, so `luarocks` and a Lua must be on the
+  machine (both are on `node`; check `desktop`). The Mason registry
+  (2026-12-10) pins `0.2.1-1` while LuaRocks has `0.2.4-1`: try pinning
+  `fennel-ls@0.2.4-1` in Mason; if that fails or `0.2.1` is too old, take
+  nixpkgs' `fennel-ls` instead and set `mason = false`. Mason also has
+  `fennel-language-server`, which is already installed on `node`; disable it.
+  Optional: the Neovim docset for fennel-ls in
+  `~/.local/share/fennel-ls/docsets/nvim.lua`. Also find out why Conjure is
+  not installed although the `lang.clojure` extra is on.
+  - Observable check, on `node` (untagged, so also on `desktop`): Mason
+    shows fennel-ls installed and the version in use is recorded; a `.fnl`
     buffer attaches only fennel-ls; `<localleader>ee` on `(+ 1 2)` logs 3;
     the same in a `.lua` buffer evaluates in nvim; saving a `.fnl` file under
     a `.nfnl.fnl` root writes the `.lua`; `:messages` empty at start.
