@@ -27,40 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl` @claude
-  (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
-  Lua, and its stdio client may not suit `hyprctl repl` (readline, needs a
-  terminal; `hyprctl-remote repl` refuses without one). Targets: `rlwrap lua`,
-  `luajit`, `fennel`, `hyprctl repl` on the desktop, `hyprctl-remote repl`
-  from `node`.
-  - Observable check: from a `.lua` buffer, send a line to `lua` on `node`
-    and to `hyprctl repl` on `desktop`; the result shows in the REPL window.
-    Same from `node` through `hyprctl-remote repl` once the gate key is set up.
-  - Picked yarepl.nvim: REPLs are named, not one per filetype, so one Lua
-    buffer can go to `lua`, `luajit`, `hyprctl repl` or `hyprctl-remote
-    repl`. Done in `config/nvim/lua/plugins/repl.lua`: metas `lua`,
-    `luajit`, `fennel`, `hypr`, `hypr_remote`, each only where its command
-    exists; keys under `<leader>j` (free in LazyVim core and the extras
-    enabled on either profile). Send is line by line; source writes a temp
-    file and `dofile`s it, so a selection runs as one chunk (`hypr_remote`
-    cannot source: the file would be on the node). yarepl's README says
-    `Yarepl start!`; this version wants `Yarepl! start`.
-  - Seen on `node` (h0, `sl0p`), yarepl f04d2de:
-    - Headless, per REPL, send line 1 then source lines 2-3 of
-      `print(1 + 2) / local x = 40 / print(x + 2)`: `lua` (Lua 5.5.1)
-      `line: 3`, `chunk: 42`; `luajit` 2.1 the same; `fennel` 1.6.1 (Lua 5.4)
-      the same in Fennel. Sending lines 2-3 line by line loses the local in
-      lua and luajit (Lua 5.5 warns), fennel's REPL keeps it.
-    - With a UI (nvim in a pty): yarepl loads on VeryLazy; `<leader>jl`
-      gives `line: 3`; `<leader>jfj` and visual `Vj<leader>jf` give
-      `chunk: 42`. `:messages` only E1568 (the pty does not answer nvim's
-      background-colour query; not the config). `<leader>jo`'s picker was
-      not driven, only its mapping (`Yarepl! start`) checked.
-  - Seen from `node` to `desktop` (batman), with the human's go-ahead:
-    `Yarepl! start hypr_remote`, then `<leader>jl` on `1 + 2` and on
-    `_VERSION`: the REPL printed `3` and `Lua 5.5` (Hyprland embeds Lua 5.5).
-  - Not yet seen: `hypr` (local `hyprctl repl`) on `desktop`.
-
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -502,6 +468,40 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl`
+  (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
+  Lua, and its stdio client may not suit `hyprctl repl` (readline, needs a
+  terminal; `hyprctl-remote repl` refuses without one). Targets: `rlwrap lua`,
+  `luajit`, `fennel`, `hyprctl repl` on the desktop, `hyprctl-remote repl`
+  from `node`.
+  - Observable check: from a `.lua` buffer, send a line to `lua` on `node`
+    and to `hyprctl repl` on `desktop`; the result shows in the REPL window.
+    Same from `node` through `hyprctl-remote repl` once the gate key is set up.
+  - Picked yarepl.nvim: REPLs are named, not one per filetype, so one Lua
+    buffer can go to `lua`, `luajit`, `hyprctl repl` or `hyprctl-remote
+    repl`. Done in `config/nvim/lua/plugins/repl.lua`: metas `lua`,
+    `luajit`, `fennel`, `hypr`, `hypr_remote`, each only where its command
+    exists; keys under `<leader>j` (free in LazyVim core and the extras
+    enabled on either profile). Send is line by line; source writes a temp
+    file and `dofile`s it, so a selection runs as one chunk (`hypr_remote`
+    cannot source: the file would be on the node). yarepl's README says
+    `Yarepl start!`; this version wants `Yarepl! start`.
+  - Seen on `node` (h0, `sl0p`), yarepl f04d2de:
+    - Headless, per REPL, send line 1 then source lines 2-3 of
+      `print(1 + 2) / local x = 40 / print(x + 2)`: `lua` (Lua 5.5.1)
+      `line: 3`, `chunk: 42`; `luajit` 2.1 the same; `fennel` 1.6.1 (Lua 5.4)
+      the same in Fennel. Sending lines 2-3 line by line loses the local in
+      lua and luajit (Lua 5.5 warns), fennel's REPL keeps it.
+    - With a UI (nvim in a pty): yarepl loads on VeryLazy; `<leader>jl`
+      gives `line: 3`; `<leader>jfj` and visual `Vj<leader>jf` give
+      `chunk: 42`. `:messages` only E1568 (the pty does not answer nvim's
+      background-colour query; not the config). `<leader>jo`'s picker was
+      not driven, only its mapping (`Yarepl! start`) checked.
+  - Seen from `node` to `desktop` (batman), with the human's go-ahead:
+    `Yarepl! start hypr_remote`, then `<leader>jl` on `1 + 2` and on
+    `_VERSION`: the REPL printed `3` and `Lua 5.5` (Hyprland embeds Lua 5.5).
+  - Seen on `desktop` by the human, 2026-12-11: `<leader>jo`, pick `hypr`,
+    `<leader>jl` on `1 + 2` prints `3`. Approved and closed.
 - [x] [P2] nvim: Fennel support as a plugin spec (`lua/plugins/fennel.lua`,
   like `qml.lua`): Conjure (default client `conjure.client.fennel.nfnl`, plus
   the in-nvim Lua client), nfnl declared (it is in `lazy-lock.json` with no
