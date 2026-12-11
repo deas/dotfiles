@@ -27,6 +27,34 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls @claude
+  knows the Hyprland API. Point `workspace.library` at
+  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
+  repo does the same in its `.luarc.json`). Check first that rcm links a
+  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
+  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
+    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
+    lists the API, and no "undefined global `hl`/`o`" diagnostics.
+  - 2026-12-11: rcm does not link dotfiles nested in a directory (`lsrc`
+    omits the tracked `config/nvim/.neoconf.json`; it is absent from
+    `~/.config/nvim`), so a `.luarc.json` here would never reach
+    `~/.config/hypr`. Done nvim-side instead, in the untagged
+    `config/nvim/lua/plugins/hypr-lua.lua`: a `.lua` file in a `config/hypr`
+    dir gets its own lua_ls root, with the stubs library and the `hl`/`o`
+    globals; off where no stubs dir exists, so a no-op on `node`.
+  - Seen on `node` (h0), headless LazyVim with `g:hypr_stubs` pointed at
+    `hl.meta.lua` extracted from Arch's hyprland-0.57.2-4 package (h0 has no
+    Hyprland), on a `.config/hypr/bindings.lua`: lua_ls root is that dir,
+    settings carry the stubs library and `{ "hl", "o" }`; hover on
+    `hl.unbind` gives `fun(key: string):nil`; completion after `hl.` lists
+    the API (48 items: `bind`, `config`, `dispatch`, `dsp`, …); a planted
+    `surely_undefined_xyz()` is flagged `undefined-global`, `hl`/`o` are not.
+    Without the override, no extra settings (the off path). An ordinary Lua
+    buffer (`config/nvim/lua/config/options.lua`) keeps root
+    `config/nvim`. `:messages` empty. stylua `--check` clean.
+  - **Not yet seen on `desktop`**, with the real `/usr/share/hypr/stubs` and
+    `~/.config/hypr`: the item's observable check still has to be run there.
+
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -441,14 +469,6 @@ that same `*.md` rule and is never linked.
   - Every machine drifts to whatever was HEAD at its last update.
   - **2026-10-24: the human decided not to commit the lockfile.** Do not pick
     this up without asking first.
-- [ ] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls
-  knows the Hyprland API. Point `workspace.library` at
-  `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
-  repo does the same in its `.luarc.json`). Check first that rcm links a
-  dotfile inside a config dir as `~/.config/hypr/.luarc.json`.
-  - Observable check, on `desktop`: open `~/.config/hypr/bindings.lua` in
-    nvim; `hl.unbind` hover shows the stub signature, completion after `hl.`
-    lists the API, and no "undefined global `hl`/`o`" diagnostics.
 - [ ] [P2] mise/nix: `fennel` on every machine, for a plain Fennel REPL
   outside nvim (`fennel` 1.6.1 is in Arch extra and nixpkgs). Untagged
   root, since it is useful on `node` too. `fennel-ls` is not part of this
@@ -494,6 +514,21 @@ that same `*.md` rule and is never linked.
   - Observable check, on `node` → `desktop`:
     `echo 'return hl.get_active_window().class' | hyprctl-remote <verb>` prints the class, and `journalctl -t hyprctl-gate`
     logs the request.
+- [ ] [P3] rcm: `config/nvim/.neoconf.json` (and `.gitignore`) are tracked
+  but never linked: rcm skips dotfiles nested in a directory. Decide whether
+  `.neoconf.json` should reach `~/.config/nvim` (e.g. a `hooks/post-up` link)
+  or be dropped from the repo.
+  - Observable check, on `node` and `desktop`: either
+    `~/.config/nvim/.neoconf.json` links to the repo and `:Neoconf show`
+    reflects it, or the file is gone and nothing referenced it.
+- [ ] [P3] rcm: untracked files at the repo root get linked into `$HOME` as
+  dotfiles. On `node` (h0) `lsrc` lists `~/.fritzbox.json`,
+  `~/.46552_Steffan_BlowerDoor.pdf`, `~/.BC600_report.pdf`,
+  `~/.discover-network.sh`, `~/.tailscale-policy.jsonc`, `~/.mise.toml` and
+  more, from files left in the checkout. Move them out of the repo (a human
+  decides where), and consider an `EXCLUDES` pattern for stray types.
+  - Observable check: `lsrc` lists none of them, and `just rcm-clean` has
+    removed their dangling links.
 
 ## Done
 
