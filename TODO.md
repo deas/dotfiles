@@ -46,6 +46,33 @@ that same `*.md` rule and is never linked.
     buffer attaches only fennel-ls; `<localleader>ee` on `(+ 1 2)` logs 3;
     the same in a `.lua` buffer evaluates in nvim; saving a `.fnl` file under
     a `.nfnl.fnl` root writes the `.lua`; `:messages` empty at start.
+  - Conjure was missing on `node` because `tag-node/config/nvim/lazyvim.json`
+    shadows the root one there and has no `lang.clojure` extra; not a bug.
+    So this spec adds Conjure itself (on `desktop` it merges with the extra).
+  - Done in `config/nvim/lua/plugins/fennel.lua`. Conjure restricted to
+    `clojure`, `fennel`, `lua` (its default list also attaches to python,
+    rust, sql, ruby, … and starts their REPLs: a change on `desktop`). In
+    Fennel and Lua buffers Conjure's `K`/`gd` are off, so LSP hover and
+    go-to-definition stay. fennel-ls pinned `fennel_ls@0.2.4-1` through
+    mason-lspconfig with `mason = false` (else LazyVim queues the unversioned
+    name first and gets 0.2.1-1); `fennel_language_server` disabled.
+  - Seen on `node` (h0, `sl0p`), headless LazyVim in a scratch git project
+    with a trusted `.nfnl.fnl` (trust removed after):
+    - `.fnl` buffer: LSP clients `fennel_ls` (server_info `fennel-ls 0.2.4`)
+      and copilot, no `fennel_language_server`; `K` = Hover, `gd` = Goto
+      Definition (LSP); `\ee` on `(+ 1 2)` logs `3`; `:w` writes
+      `lua/demo.lua` (`-- [nfnl] fnl/demo.fnl`, compiled body).
+    - `.lua` buffer: lua_ls attached, `K`/`gd` LSP; `\eb` on
+      `local x = 40 / return x + 2` logs `res = 42`.
+    - `:messages` empty at start and after both.
+    - Pin: after `:MasonUninstall fennel-ls`, a normal (UI, in a pty) start
+      reinstalled `pkg:luarocks/fennel-ls@0.2.4-1`; `fennel-ls --version`
+      0.2.4. Headless starts skip mason-lspconfig's `ensure_installed`.
+      Caveat: Mason now lists 0.2.1-1 as an "update"; updating all in
+      `:Mason` would downgrade it.
+  - Not done: the optional fennel-ls Neovim docset.
+  - **Not yet seen on `desktop`** (where the `lang.clojure` extra also
+    configures Conjure, and `luarocks` must be present for Mason).
 
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
