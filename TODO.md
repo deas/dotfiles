@@ -27,22 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] pacman: `fennel` on every machine, for a plain Fennel REPL
-  outside nvim @claude
-  - From pacman (Arch extra), not mise/nix: both profiles may assume
-    Arch-repo tools are installed globally, so this repo declares nothing.
-    `fennel-ls` comes from Mason (see the nvim Fennel item); nixpkgs'
-    `fennel-ls` 0.2.4 is the fallback if Mason's version is too old.
-  - `node` (h0): declared in sovera1gn-n0des da14151 (incus_host dev tools,
-    merged to `dev` as 740265f). `desktop`: `sudo pacman -S fennel`.
-  - Seen on `node` (h0, `sl0p`), 2026-12-11: `pacman -Qi fennel` 1.6.1-3;
-    `fennel --version` prints `Fennel 1.6.1 on PUC Lua 5.4`; the REPL
-    evaluates `(+ 1 2)` to `3` (it suggests readline via luarocks for line
-    editing; `rlwrap fennel` is untried).
-  - **Not yet seen on `desktop`.**
-  - Observable check, on both `desktop` and `node`: `fennel --version` runs
-    and `fennel` starts a REPL that evaluates `(+ 1 2)`.
-
 - [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
     `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
@@ -512,6 +496,22 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] pacman: `fennel` on every machine, for a plain Fennel REPL
+  outside nvim
+  - From pacman (Arch extra), not mise/nix: both profiles may assume
+    Arch-repo tools are installed globally, so this repo declares nothing.
+    `fennel-ls` comes from Mason (see the nvim Fennel item); nixpkgs'
+    `fennel-ls` 0.2.4 is the fallback if Mason's version is too old.
+  - `node` (h0): declared in sovera1gn-n0des da14151 (incus_host dev tools,
+    merged to `dev` as 740265f). `desktop`: `sudo pacman -S fennel`.
+  - Seen on `node` (h0, `sl0p`), 2026-12-11: `pacman -Qi fennel` 1.6.1-3;
+    `fennel --version` prints `Fennel 1.6.1 on PUC Lua 5.4`; the REPL
+    evaluates `(+ 1 2)` to `3` (it suggests readline via luarocks for line
+    editing; `rlwrap fennel` is untried).
+  - Seen on `desktop` by the human, 2026-12-11: `fennel --version` runs and
+    the REPL evaluates `(+ 1 2)`. Approved and closed.
+  - Observable check, on both `desktop` and `node`: `fennel --version` runs
+    and `fennel` starts a REPL that evaluates `(+ 1 2)`.
 - [x] [P2] hypr: `.luarc.json` in `tag-desktop/config/hypr` so lua_ls
   knows the Hyprland API. Point `workspace.library` at
   `/usr/share/hypr/stubs` and declare the `hl` and `o` globals (omarchy's own
