@@ -103,14 +103,14 @@ that same `*.md` rule and is never linked.
   - Not seen: a Quadlet file (no `~/.config/containers/systemd` on `node`);
     `desktop`.
 
-## Backlog
-
 - [ ] [P3] nvim: snippets for systemd units: a basic `.service` and a
   `.timer` + oneshot `.service` pair, modelled on `hermes-backup.{timer,service}`.
-  Use the snippet engine LazyVim already runs (check which before adding one).
+  Use the snippet engine LazyVim already runs (check which before adding one). @claude
   - Observable check, on either profile: in a new `x.service` under a
     `systemd/` path, the snippet trigger appears in completion and expands to
     a unit that `systemd-analyze verify --user` accepts.
+
+## Backlog
 
 - [ ] [P2] gws: re-authenticate on h0 through a Personal-mode OAuth project
   (README-gws.md "One-time setup — browser side"). The current credential
