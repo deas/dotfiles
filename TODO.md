@@ -27,104 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P3] nvim: turn on `systemd-lsp` for unit files. nvim-lspconfig
-  already ships a `systemd_lsp` config (JFryy/systemd-lsp) and Mason has
-  `systemd-lsp`; nothing enables it. Add `config/nvim/lua/plugins/systemd.lua`
-  (untagged root: most units live in `tag-node`) in the style of `qml.lua`. @claude
-  - Observable check, on both `desktop` and `node`: open
-    `tag-node/config/systemd/user/hermes-backup.timer`; `:checkhealth vim.lsp`
-    shows `systemd_lsp` attached, `K` on `OnCalendar` shows its docs, a typo'd
-    key (`OnCalender=`) gets a diagnostic, and `:messages` is empty. Also
-    note whether Quadlet keys (`Image=` in a `.container`) are understood or
-    flagged as unknown.
-  - Seen on `node` (h0, `sl0p`), 2026-12-12: in a tmux-hosted nvim, Mason
-    installed `systemd-lsp` (registry v2026.12.03) on first open and it
-    attached; `:checkhealth vim.lsp` lists `systemd_lsp` on
-    `hermes-backup.timer`; `K` on `OnCalendar` shows the systemd.timer(5)
-    text; `OnCalender=daily` gets "Unknown directive 'OnCalender' in [Timer]
-    section"; `:messages` empty. Quadlet: a `.container` under
-    `containers/systemd/` gets no diagnostics for `Image=`, `PublishPort=`,
-    `Volume=`, and hover on `Image=` documents it. Headless nvim does not
-    auto-install (mason-lspconfig skips `ensure_installed` when headless).
-    `desktop` not yet seen.
-
-- [ ] [P3] nvim: lint systemd units on save with nvim-lint, running
-  `systemd-analyze verify` (or Mason's `systemdlint`; pick one, say why).
-  Units verified from the repo path may fail on `ExecStart=` binaries absent
-  on this profile; decide whether that is noise to filter. @claude
-  - Observable check, on both profiles: saving a unit with a bad
-    `OnCalendar=` value shows a diagnostic; a clean unit (`hermes-backup.timer`)
-    shows none; `:messages` empty.
-  - Picked `systemd-analyze verify` (nvim-lint's `systemd-analyze`): it ships
-    with systemd on both profiles and is systemd's own parser, so it knows
-    every key and value this systemd (262) knows; `systemdlint` is an extra
-    PyPI package with its own directive list, and was not tried. The
-    `ExecStart=` noise needs no filter: "Command … is not executable" has no
-    line number, and nvim-lint's `%f:%l:%m` keeps only `file:line:` messages
-    for the linted buffer. A `condition` skips Quadlet and drop-in files,
-    which verify refuses ("Failed to prepare filename").
-  - Seen on `node` (h0, `sl0p`), headless nvim, 2026-12-12: the repo's
-    `hermes-backup.timer` and `herdr-core.service` show no diagnostics; a copy
-    of the timer saved with `OnCalendar=dayly` shows `[systemd] L5: Failed to
-    parse calendar specification, ignoring: dayly`; a `.service` with
-    `Restartt=` and a missing binary shows the unknown key only — once from
-    `systemd`, once from `systemdls` (the LSP; both kept); a Quadlet
-    `.container` shows none; `:messages` empty each time. `desktop` not yet
-    seen.
-
-- [ ] [P3] nvim: run `systemctl --user daemon-reload` after saving a unit.
-  A `BufWritePost` autocmd for files whose path contains `systemd/user/`
-  (repo and `~/.config` paths alike), so edits made in the repo take effect
-  without a manual reload. Prefer this over `systemctl --user edit --full`,
-  which replaces the rcm symlink with a regular file (confirmed below). @claude
-  - Observable check, on `desktop`: change `Description=` of an installed
-    user unit in the repo, save, and `systemctl --user show -p Description
-    <unit>` reports the new text without a manual reload; `systemctl --user
-    status <unit>` no longer warns "changed on disk". Revert afterwards.
-  - Done in `config/nvim/lua/plugins/systemd.lua`: a `BufWritePost` autocmd
-    on `*/systemd/user/*` and `*/containers/systemd/*` (Quadlet's generator
-    runs on reload) runs `systemctl --user daemon-reload` asynchronously and
-    warns only if it fails.
-  - Seen on `node` (h0, `sl0p`), 2026-12-12, which has a running user
-    manager and rcm-linked units, so the check ran there instead of on
-    `desktop`. A throwaway `claude-reload-test.service` (oneshot,
-    `RemainAfterExit=yes`, started), its source under a `systemd/user/` path
-    and symlinked into `~/.config/systemd/user` as rcm does; headless nvim
-    edits `Description=` and saves. Autocmd off (control): manager keeps the
-    old text, `NeedDaemonReload=yes`, `status` warns "changed on disk".
-    Autocmd on: new text at once, `NeedDaemonReload=no`, no warning. A
-    drop-in `claude-reload-test.service.d/override.conf` saved the same way
-    took effect at once. `:messages` empty each time. The unit, drop-in and
-    link were removed afterwards. An unloaded unit is no test: `systemctl
-    show` reads it fresh from disk either way.
-  - `systemctl --user edit --full` on that symlinked unit (under a pty,
-    scripted editor): "Successfully installed edited file", the link became
-    a regular 0644 file, and the source file kept the old text.
-  - Not seen: a Quadlet file (no `~/.config/containers/systemd` on `node`);
-    `desktop`.
-
-- [ ] [P3] nvim: snippets for systemd units: a basic `.service` and a
-  `.timer` + oneshot `.service` pair, modelled on `hermes-backup.{timer,service}`.
-  Use the snippet engine LazyVim already runs (check which before adding one). @claude
-  - Observable check, on either profile: in a new `x.service` under a
-    `systemd/` path, the snippet trigger appears in completion and expands to
-    a unit that `systemd-analyze verify --user` accepts.
-  - LazyVim here completes with blink.cmp, whose snippets source reads
-    `config/nvim/snippets/package.json` (it already held clojure.json);
-    friendly-snippets has no systemd set. Added `systemd.json` there:
-    `service` (long-running, `WantedBy=default.target`), `oneshot` (for a
-    timer, no `[Install]`, as `hermes-backup.service`) and `timer` (as
-    `hermes-backup.timer`). `ExecStart=` defaults to `/usr/bin/true`, a
-    placeholder that verifies.
-  - Seen on `node` (h0, `sl0p`), 2026-12-12, nvim in tmux, new files under a
-    scratch `systemd/user/`: typed key by key, `onesh` and `timer` open the
-    menu with the snippet (`~`) first and a preview; `service` (sent in one
-    burst, so `<C-Space>` opened the menu) the same. Each accepted with
-    Enter and saved; `systemd-analyze --user verify x.service job.service
-    job.timer` exits 0 with no output. `:messages` only the write notices.
-    Caveat: on `time` alone friendly-snippets' global `time` (inserts the
-    clock) ranks first; on `timer` this one does.
-
 ## Backlog
 
 - [ ] [P2] gws: re-authenticate on h0 through a Personal-mode OAuth project
@@ -392,6 +294,108 @@ that same `*.md` rule and is never linked.
     removed their dangling links.
 
 ## Done
+
+- [x] [P3] nvim: turn on `systemd-lsp` for unit files. nvim-lspconfig
+  already ships a `systemd_lsp` config (JFryy/systemd-lsp) and Mason has
+  `systemd-lsp`; nothing enables it. Add `config/nvim/lua/plugins/systemd.lua`
+  (untagged root: most units live in `tag-node`) in the style of `qml.lua`.
+  - Observable check, on both `desktop` and `node`: open
+    `tag-node/config/systemd/user/hermes-backup.timer`; `:checkhealth vim.lsp`
+    shows `systemd_lsp` attached, `K` on `OnCalendar` shows its docs, a typo'd
+    key (`OnCalender=`) gets a diagnostic, and `:messages` is empty. Also
+    note whether Quadlet keys (`Image=` in a `.container`) are understood or
+    flagged as unknown.
+  - Seen on `node` (h0, `sl0p`), 2026-12-12: in a tmux-hosted nvim, Mason
+    installed `systemd-lsp` (registry v2026.12.03) on first open and it
+    attached; `:checkhealth vim.lsp` lists `systemd_lsp` on
+    `hermes-backup.timer`; `K` on `OnCalendar` shows the systemd.timer(5)
+    text; `OnCalender=daily` gets "Unknown directive 'OnCalender' in [Timer]
+    section"; `:messages` empty. Quadlet: a `.container` under
+    `containers/systemd/` gets no diagnostics for `Image=`, `PublishPort=`,
+    `Volume=`, and hover on `Image=` documents it. Headless nvim does not
+    auto-install (mason-lspconfig skips `ensure_installed` when headless).
+    `desktop` not yet seen.
+  - Closed by the human on 2026-12-12; not seen: `desktop`.
+
+- [x] [P3] nvim: lint systemd units on save with nvim-lint, running
+  `systemd-analyze verify` (or Mason's `systemdlint`; pick one, say why).
+  Units verified from the repo path may fail on `ExecStart=` binaries absent
+  on this profile; decide whether that is noise to filter.
+  - Observable check, on both profiles: saving a unit with a bad
+    `OnCalendar=` value shows a diagnostic; a clean unit (`hermes-backup.timer`)
+    shows none; `:messages` empty.
+  - Picked `systemd-analyze verify` (nvim-lint's `systemd-analyze`): it ships
+    with systemd on both profiles and is systemd's own parser, so it knows
+    every key and value this systemd (262) knows; `systemdlint` is an extra
+    PyPI package with its own directive list, and was not tried. The
+    `ExecStart=` noise needs no filter: "Command … is not executable" has no
+    line number, and nvim-lint's `%f:%l:%m` keeps only `file:line:` messages
+    for the linted buffer. A `condition` skips Quadlet and drop-in files,
+    which verify refuses ("Failed to prepare filename").
+  - Seen on `node` (h0, `sl0p`), headless nvim, 2026-12-12: the repo's
+    `hermes-backup.timer` and `herdr-core.service` show no diagnostics; a copy
+    of the timer saved with `OnCalendar=dayly` shows `[systemd] L5: Failed to
+    parse calendar specification, ignoring: dayly`; a `.service` with
+    `Restartt=` and a missing binary shows the unknown key only — once from
+    `systemd`, once from `systemdls` (the LSP; both kept); a Quadlet
+    `.container` shows none; `:messages` empty each time. `desktop` not yet
+    seen.
+  - Closed by the human on 2026-12-12; not seen: `desktop`.
+
+- [x] [P3] nvim: run `systemctl --user daemon-reload` after saving a unit.
+  A `BufWritePost` autocmd for files whose path contains `systemd/user/`
+  (repo and `~/.config` paths alike), so edits made in the repo take effect
+  without a manual reload. Prefer this over `systemctl --user edit --full`,
+  which replaces the rcm symlink with a regular file (confirmed below).
+  - Observable check, on `desktop`: change `Description=` of an installed
+    user unit in the repo, save, and `systemctl --user show -p Description
+    <unit>` reports the new text without a manual reload; `systemctl --user
+    status <unit>` no longer warns "changed on disk". Revert afterwards.
+  - Done in `config/nvim/lua/plugins/systemd.lua`: a `BufWritePost` autocmd
+    on `*/systemd/user/*` and `*/containers/systemd/*` (Quadlet's generator
+    runs on reload) runs `systemctl --user daemon-reload` asynchronously and
+    warns only if it fails.
+  - Seen on `node` (h0, `sl0p`), 2026-12-12, which has a running user
+    manager and rcm-linked units, so the check ran there instead of on
+    `desktop`. A throwaway `claude-reload-test.service` (oneshot,
+    `RemainAfterExit=yes`, started), its source under a `systemd/user/` path
+    and symlinked into `~/.config/systemd/user` as rcm does; headless nvim
+    edits `Description=` and saves. Autocmd off (control): manager keeps the
+    old text, `NeedDaemonReload=yes`, `status` warns "changed on disk".
+    Autocmd on: new text at once, `NeedDaemonReload=no`, no warning. A
+    drop-in `claude-reload-test.service.d/override.conf` saved the same way
+    took effect at once. `:messages` empty each time. The unit, drop-in and
+    link were removed afterwards. An unloaded unit is no test: `systemctl
+    show` reads it fresh from disk either way.
+  - `systemctl --user edit --full` on that symlinked unit (under a pty,
+    scripted editor): "Successfully installed edited file", the link became
+    a regular 0644 file, and the source file kept the old text.
+  - Not seen: a Quadlet file (no `~/.config/containers/systemd` on `node`);
+    `desktop`.
+  - Closed by the human on 2026-12-12; not seen: `desktop`; a Quadlet file.
+
+- [x] [P3] nvim: snippets for systemd units: a basic `.service` and a
+  `.timer` + oneshot `.service` pair, modelled on `hermes-backup.{timer,service}`.
+  Use the snippet engine LazyVim already runs (check which before adding one).
+  - Observable check, on either profile: in a new `x.service` under a
+    `systemd/` path, the snippet trigger appears in completion and expands to
+    a unit that `systemd-analyze verify --user` accepts.
+  - LazyVim here completes with blink.cmp, whose snippets source reads
+    `config/nvim/snippets/package.json` (it already held clojure.json);
+    friendly-snippets has no systemd set. Added `systemd.json` there:
+    `service` (long-running, `WantedBy=default.target`), `oneshot` (for a
+    timer, no `[Install]`, as `hermes-backup.service`) and `timer` (as
+    `hermes-backup.timer`). `ExecStart=` defaults to `/usr/bin/true`, a
+    placeholder that verifies.
+  - Seen on `node` (h0, `sl0p`), 2026-12-12, nvim in tmux, new files under a
+    scratch `systemd/user/`: typed key by key, `onesh` and `timer` open the
+    menu with the snippet (`~`) first and a preview; `service` (sent in one
+    burst, so `<C-Space>` opened the menu) the same. Each accepted with
+    Enter and saved; `systemd-analyze --user verify x.service job.service
+    job.timer` exits 0 with no output. `:messages` only the write notices.
+    Caveat: on `time` alone friendly-snippets' global `time` (inserts the
+    clock) ranks first; on `timer` this one does.
+  - Closed by the human on 2026-12-12; not seen: `desktop`.
 
 - [x] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay
   - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
