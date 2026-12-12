@@ -27,179 +27,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay @claude
-  - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
-    `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
-    `omp: {mcp: [...]}` → `~/.omp/agent/mcp.json`, `hermes: {mcp: [...],
-    mcp_profiles: [...]}` via `hermes config set` (default profile list
-    `[default]`; sl0p also has `htt`). Each takes `mcp_absent:` as a tombstone.
-    `00-base.yml` already has a `hermes:` key (managed_env), so merge into it.
-    tavily is skipped for all three (they can't read a key from a file); agy
-    skips `type: sse`. Never rcm-ship those two JSON paths: this repo has
-    `omp/agent/models.yml` only, and neither file exists in sl0p's home today.
-  - Selected in `00-base.yml` (`agy`, `omp`, `hermes.mcp`); sl0p's
-    `50-sl0p.yml` sets `hermes.mcp_profiles: [default, htt]`, since `htt` is
-    sl0p's own profile. The s0u side was pushed (sovera1gn-n0des 091d0ab).
-  - Seen on `node` (h0), after provision at s0u 091d0ab: both JSON files are
-    real 0600 files with context7 at `http://172.17.42.1:8932/mcp`, and
-    `agy mcp list` shows context7 `enabled` at that URL. omp has no `mcp list`
-    (it reads the words as a prompt), so omp is unchecked beyond its file.
-    hermes, after a second provision at s0u 7439657 (changed=0):
-    `hermes config get mcp_servers` and `hermes -p htt config get mcp_servers`
-    both show context7 at that URL, enabled; htt's `webfront`
-    (127.0.0.1:8090) is untouched. Every part of this item's check has been
-    seen on `node` except a live omp connection; ready for a human to close.
-  - Observable check: after `just provision`, both JSON files exist with
-    context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
-    unchanged in `default` and `htt` (the hand-typed entries already match),
-    and htt's `webfront` untouched. On `node` (h0); `desktop` has no hermes.
-
-- [ ] [P2] opencode: context7 MCP from the seat manifest, not a dead
-  `localhost:8080` @claude
-  - The three `config/opencode/*.jsonc` hardcoded context7 at the old desktop
-    unit's `localhost:8080`; on `node` (h0) nothing listens there, while the
-    shared server is on `mcp_host:8932`. s0u (sovera1gn-n0des 149fedf, ADR-0055
-    amendment) now writes opencode's servers into `~/.config/opencode/opencode.json`
-    from a top-level `mcp_servers` + `opencode.mcp`, so the overlay declares
-    the servers once and the `.jsonc` files drop context7 (they load later and
-    would win). `opencode-sandbox.jsonc` is out of scope (container).
-  - The s0u change was pushed (sovera1gn-n0des dev, 091d0ab); the check waits
-    on devops refreshing the node mirror and a `just provision`.
-  - Observable check: after `just provision`, `~/.config/opencode/opencode.json`
-    has `mcp.context7` at `http://172.17.42.1:8932/mcp`; `opencode debug config
-    --standalone` shows it alongside huggingface and the rest, also under
-    `OPENCODE_CONFIG=…/opencode-cn.jsonc` and `-omoc`; `opencode mcp list`
-    shows context7 connected; `~/.claude.json` still has context7 at the same
-    URL. Seen on `node` (h0), after provision at s0u 091d0ab / dotfiles
-    29a72f1: `opencode.json` is a real 0600 file with `mcp.servers.context7`
-    at that URL; `opencode debug config --standalone` loads it and then
-    `opencode.jsonc` (huggingface and the rest intact); no `.jsonc` names
-    context7; `~/.claude.json` unchanged; the endpoint answers `initialize`
-    with 200. NOT seen: context7 connected. opencode 2.4.6's `mcp list
-    --standalone` prints "No MCP servers configured" here even for the
-    pre-change `opencode.jsonc` in a scratch XDG_CONFIG_HOME, so that check
-    can't be run this way; a real opencode session calling a context7 tool
-    is still needed. `desktop` not seen: without a seat.yml
-    the `port`-style context7 is skipped there, so opencode on a workstation
-    loses context7 until a desktop fragment gives it a `url` (Backlog).
-
-- [ ] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
-  shell too @claude
-  - `just wt-nu` runs `wt config shell install nu`, which writes the
-    generated wrapper to `~/.local/share/nushell/vendor/autoload/wt.nu`; nu
-    loads that directory itself, so `config/nushell/` is untouched. No copy
-    checked in, as `config/nushell/zoxide.nu` is: an older wrapper warns
-    "shell wrapper is out of date" after a `wt` upgrade, so `provision` and
-    `upgrade` both run `wt-nu`. Skipped where `wt` or `nu` is missing.
-  - Observable check: after `just wt-nu`, a new `nu` has `wt` as a custom
-    command, `wt switch <branch>` moves `$env.PWD` into that worktree and
-    back, `wt config show` says "Shell integration active", and `wt <TAB>`
-    completes subcommands. On `node` (h0, nu 0.117.0, wt 0.81.0): all seen
-    but `<TAB>` itself, for which the completer `nu-complete wt` was called
-    and returned `switch` for `wt sw`; a second `just wt-nu` says "Already
-    configured". `desktop` not seen.
-
-- [ ] [P2] shell: Worktrunk's shell integration, so `wt switch` cds the
-  shell @claude
-  - `wt config shell init` evaluated in `tag-node/config/s0n/rc.d/60-deas.sh`
-    (bash) and `tag-desktop/zshrc` (zsh), probed with `command -v wt`; not
-    `wt config shell install`, which appends to the seeded `~/.bashrc`.
-    Nushell has its own item.
-  - Observable check: in a new interactive shell, `type -t wt` says
-    `function`; `wt switch <branch>` moves `$PWD` into that worktree and
-    back; `$WORKTRUNK_DIRECTIVE_CD_FILE` is empty afterwards; `wt config show`
-    says "Shell integration active"; `wt <TAB>` completes. On `node` (h0,
-    bash 5.3, wt 0.81.0) all were seen. On `desktop` only a `zsh -f` load
-    of the init was seen (`wt` a function, completion bound); the full
-    zshrc on a workstation is still to check.
-
-- [ ] [P2] agents: every seat gets Worktrunk's agent plugins
-  (worktrunk.dev/claude-code): Claude Code's `worktrunk@worktrunk`, declared
-  in `config/s0u/overlay.d/00-base.yml`, and for codex, opencode, pi, omp and
-  agy wherever installed, `just wt-agents` (run by `provision`; `upgrade`
-  refetches agy's) @claude
-  - Observable check: after `just provision`, `~/.claude/settings.json`
-    enables `worktrunk@worktrunk` and lists the `worktrunk` marketplace, and
-    `claude plugin list` shows it enabled; `just wt-agents` writes
-    `~/.config/opencode/plugins/worktrunk.ts`, `~/.pi/agent/extensions/` and
-    `~/.omp/agent/hooks/pre/` copies, `agy plugin list` shows `worktrunk`, and
-    a second run changes nothing; an agent session in a git repo sets 🤖 in
-    `wt list` and clears it on exit. Run on this account's profile only; the
-    other seats get it at their next provision.
-
-- [ ] [P2] bash: full `mise activate bash` in tag-node's 60-deas.sh, so
-  interactive non-login shells load per-directory mise `[env]` @claude
-  - From the sovera1gn-n0des session (2026-11-12): herdr-core.service starts
-    the core with `bash -lc` (login, non-interactive), so profile.d gives
-    shims only. Its terminals are interactive non-login shells that read just
-    ~/.bashrc, so no cd hook ever loads, and in owners/s0n
-    ANSIBLE_VAULT_PASSWORD_FILE stays unset (`ansible-vault edit` prompts).
-  - **Observable check (`node`, `devops` on h0):** in a fresh herdr pane,
-    `cd owners/s0n` sets `ANSIBLE_VAULT_PASSWORD_FILE`; `type -a hc` still
-    lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
-    hook.
-
-- [ ] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
-  on PATH in order, its Provider, the Winner, and the suggested fix — even when
-  the Command is not a Duplicate (idea from pathlint's `trace`) @claude
-  - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
-    pacman in PATH order; `trace` on a single-Provider Command shows it alone;
-    an unknown Command exits non-zero.
-  - Observed on `node` (`sl0p`) 2026-12-05: `trace uv` lists 4 PATH entries
-    — mise (install), mise shim (same Provider as #1), Unmanaged
-    `/usr/local/bin/uv`, pacman `uv` — with both fixes; `trace restic` shows
-    one Provider (install + shim), "not a Duplicate"; `trace olevba` the
-    broken pip install and its fixes; `trace java` the inactive shim falling
-    through to pacman; `trace gh` Accepted; `trace nosuchcmd` exits 1;
-    `trace node --json` parses. Symlinks show their target.
-
-- [ ] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
-  Accepted table for a Duplicate, `winner` filled from what wins now and
-  `reason = "TODO"`; it prints only, never writes a file @claude
-  - **Observable check:** `path-dupes --accept node` prints a table that,
-    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
-    is not a Duplicate exits non-zero with a message.
-  - Observed on `node` (`sl0p`) 2026-12-05: `--accept node` prints
-    `[node]` / `winner = "mise"` / `reason = "TODO"` under a comment naming
-    who wins over whom and "already Accepted in …/node.toml"; written to a
-    temp `--accepted-dir`, `--json` shows `node` Accepted from that file
-    (likewise `uv`); `--accept restic` (one Provider) and
-    `--accept nosuch` exit 1 with a message.
-
-- [ ] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
-  (same real dir twice) and writable-by-others directories (idea from
-  pathlint's `lint`) @claude
-  - **Observable check:** with a PATH holding a missing dir, a dir listed
-    twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
-    `node` reports what it finds, or nothing.
-  - Observed on `node` (`sl0p`) 2026-12-05: a PATH with a missing dir, an
-    `o+w` dir, a `1777` dir, `/bin` after `/usr/bin`, an empty and a
-    relative entry reports each once (9 findings incl. the real PATH's own),
-    listed before the Duplicates; also relative/empty entries, beyond the
-    item's three. The real PATH reports one: `#41
-    /nix/var/nix/profiles/default/bin` missing (nix's default profile, unused
-    here). `--json` has `.path_lint`; exit code unchanged.
-
-- [ ] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
-  (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
-  outside mise (`/usr/lib/node_modules` files pacman does not own) @claude
-  - **Observable check:** none of these exist on `node` (`sl0p`), so with
-    fake installs (via `CARGO_HOME`, `GOBIN`, a gem user dir and an npm
-    prefix in the scratchpad, put first on PATH) each shows as its own Bare
-    kind with the package name, a mise declaration (`cargo:`, `go:`, `gem:`,
-    `npm:`) and an uninstall; pacman-owned files under `/usr/lib/node_modules`
-    (e.g. `mermaid-cli`'s) stay pacman; the real report is unchanged.
-  - Observed on `node` (`sl0p`) 2026-12-05: fake `ripgrep` (cargo ledger),
-    `example.com/hello` (a real `go build` into `GOBIN`, package read with
-    `go version -m`), `rubocop` (gem wrapper; flagged broken — no
-    `/usr/bin/ruby3.3`) and `@acme/tool` (npm prefix) each show as their own
-    Bare kind with `cargo:`/`go:`/`gem:`/`npm:` and an uninstall; the gem
-    dir was injected by loading the script with `GEM_USER_DIRS` patched.
-    `trace mmdc` stays pacman `mermaid-cli`. The real report is **not**
-    unchanged: it gained one true finding, `npm agent-skill-manager`
-    (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
-    added to the cleanup item.
-
 ## Backlog
 
 - [ ] [P3] nvim: turn on `systemd-lsp` for unit files. nvim-lspconfig
@@ -503,6 +330,201 @@ that same `*.md` rule and is never linked.
     removed their dangling links.
 
 ## Done
+
+- [x] [P2] agents: select context7 for agy, omp and hermes in the s0u overlay
+  - s0u (sovera1gn-n0des 091d0ab, unpushed) wires them from the same top-level
+    `mcp_servers`: `agy: {mcp: [...]}` → `~/.gemini/config/mcp_config.json`,
+    `omp: {mcp: [...]}` → `~/.omp/agent/mcp.json`, `hermes: {mcp: [...],
+    mcp_profiles: [...]}` via `hermes config set` (default profile list
+    `[default]`; sl0p also has `htt`). Each takes `mcp_absent:` as a tombstone.
+    `00-base.yml` already has a `hermes:` key (managed_env), so merge into it.
+    tavily is skipped for all three (they can't read a key from a file); agy
+    skips `type: sse`. Never rcm-ship those two JSON paths: this repo has
+    `omp/agent/models.yml` only, and neither file exists in sl0p's home today.
+  - Selected in `00-base.yml` (`agy`, `omp`, `hermes.mcp`); sl0p's
+    `50-sl0p.yml` sets `hermes.mcp_profiles: [default, htt]`, since `htt` is
+    sl0p's own profile. The s0u side was pushed (sovera1gn-n0des 091d0ab).
+  - Seen on `node` (h0), after provision at s0u 091d0ab: both JSON files are
+    real 0600 files with context7 at `http://172.17.42.1:8932/mcp`, and
+    `agy mcp list` shows context7 `enabled` at that URL. omp has no `mcp list`
+    (it reads the words as a prompt), so omp is unchecked beyond its file.
+    hermes, after a second provision at s0u 7439657 (changed=0):
+    `hermes config get mcp_servers` and `hermes -p htt config get mcp_servers`
+    both show context7 at that URL, enabled; htt's `webfront`
+    (127.0.0.1:8090) is untouched. Every part of this item's check has been
+    seen on `node` except a live omp connection; ready for a human to close.
+  - Observable check: after `just provision`, both JSON files exist with
+    context7 at the manifest's `mcp_host:8932`; `hermes config` shows context7
+    unchanged in `default` and `htt` (the hand-typed entries already match),
+    and htt's `webfront` untouched. On `node` (h0); `desktop` has no hermes.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    omp's live context7 connection.
+
+- [x] [P2] opencode: context7 MCP from the seat manifest, not a dead
+  `localhost:8080`
+  - The three `config/opencode/*.jsonc` hardcoded context7 at the old desktop
+    unit's `localhost:8080`; on `node` (h0) nothing listens there, while the
+    shared server is on `mcp_host:8932`. s0u (sovera1gn-n0des 149fedf, ADR-0055
+    amendment) now writes opencode's servers into `~/.config/opencode/opencode.json`
+    from a top-level `mcp_servers` + `opencode.mcp`, so the overlay declares
+    the servers once and the `.jsonc` files drop context7 (they load later and
+    would win). `opencode-sandbox.jsonc` is out of scope (container).
+  - The s0u change was pushed (sovera1gn-n0des dev, 091d0ab); the check waits
+    on devops refreshing the node mirror and a `just provision`.
+  - Observable check: after `just provision`, `~/.config/opencode/opencode.json`
+    has `mcp.context7` at `http://172.17.42.1:8932/mcp`; `opencode debug config
+    --standalone` shows it alongside huggingface and the rest, also under
+    `OPENCODE_CONFIG=…/opencode-cn.jsonc` and `-omoc`; `opencode mcp list`
+    shows context7 connected; `~/.claude.json` still has context7 at the same
+    URL. Seen on `node` (h0), after provision at s0u 091d0ab / dotfiles
+    29a72f1: `opencode.json` is a real 0600 file with `mcp.servers.context7`
+    at that URL; `opencode debug config --standalone` loads it and then
+    `opencode.jsonc` (huggingface and the rest intact); no `.jsonc` names
+    context7; `~/.claude.json` unchanged; the endpoint answers `initialize`
+    with 200. NOT seen: context7 connected. opencode 2.4.6's `mcp list
+    --standalone` prints "No MCP servers configured" here even for the
+    pre-change `opencode.jsonc` in a scratch XDG_CONFIG_HOME, so that check
+    can't be run this way; a real opencode session calling a context7 tool
+    is still needed. `desktop` not seen: without a seat.yml
+    the `port`-style context7 is skipped there, so opencode on a workstation
+    loses context7 until a desktop fragment gives it a `url` (Backlog).
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    context7 connecting in a live opencode session; `desktop`.
+
+- [x] [P3] nushell: Worktrunk's shell integration, so `wt switch` cds a nu
+  shell too
+  - `just wt-nu` runs `wt config shell install nu`, which writes the
+    generated wrapper to `~/.local/share/nushell/vendor/autoload/wt.nu`; nu
+    loads that directory itself, so `config/nushell/` is untouched. No copy
+    checked in, as `config/nushell/zoxide.nu` is: an older wrapper warns
+    "shell wrapper is out of date" after a `wt` upgrade, so `provision` and
+    `upgrade` both run `wt-nu`. Skipped where `wt` or `nu` is missing.
+  - Observable check: after `just wt-nu`, a new `nu` has `wt` as a custom
+    command, `wt switch <branch>` moves `$env.PWD` into that worktree and
+    back, `wt config show` says "Shell integration active", and `wt <TAB>`
+    completes subcommands. On `node` (h0, nu 0.117.0, wt 0.81.0): all seen
+    but `<TAB>` itself, for which the completer `nu-complete wt` was called
+    and returned `switch` for `wt sw`; a second `just wt-nu` says "Already
+    configured". `desktop` not seen.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    `desktop`.
+
+- [x] [P2] shell: Worktrunk's shell integration, so `wt switch` cds the
+  shell
+  - `wt config shell init` evaluated in `tag-node/config/s0n/rc.d/60-deas.sh`
+    (bash) and `tag-desktop/zshrc` (zsh), probed with `command -v wt`; not
+    `wt config shell install`, which appends to the seeded `~/.bashrc`.
+    Nushell has its own item.
+  - Observable check: in a new interactive shell, `type -t wt` says
+    `function`; `wt switch <branch>` moves `$PWD` into that worktree and
+    back; `$WORKTRUNK_DIRECTIVE_CD_FILE` is empty afterwards; `wt config show`
+    says "Shell integration active"; `wt <TAB>` completes. On `node` (h0,
+    bash 5.3, wt 0.81.0) all were seen. On `desktop` only a `zsh -f` load
+    of the init was seen (`wt` a function, completion bound); the full
+    zshrc on a workstation is still to check.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    the full zshrc on `desktop`.
+
+- [x] [P2] agents: every seat gets Worktrunk's agent plugins
+  (worktrunk.dev/claude-code): Claude Code's `worktrunk@worktrunk`, declared
+  in `config/s0u/overlay.d/00-base.yml`, and for codex, opencode, pi, omp and
+  agy wherever installed, `just wt-agents` (run by `provision`; `upgrade`
+  refetches agy's)
+  - Observable check: after `just provision`, `~/.claude/settings.json`
+    enables `worktrunk@worktrunk` and lists the `worktrunk` marketplace, and
+    `claude plugin list` shows it enabled; `just wt-agents` writes
+    `~/.config/opencode/plugins/worktrunk.ts`, `~/.pi/agent/extensions/` and
+    `~/.omp/agent/hooks/pre/` copies, `agy plugin list` shows `worktrunk`, and
+    a second run changes nothing; an agent session in a git repo sets 🤖 in
+    `wt list` and clears it on exit. Run on this account's profile only; the
+    other seats get it at their next provision.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    `claude plugin list`, a no-op second `just wt-agents`, the 🤖 marker in `wt
+    list` (the plugin files, settings and `agy plugin list` were seen on
+    `node` that day).
+
+- [x] [P2] bash: full `mise activate bash` in tag-node's 60-deas.sh, so
+  interactive non-login shells load per-directory mise `[env]`
+  - From the sovera1gn-n0des session (2026-11-12): herdr-core.service starts
+    the core with `bash -lc` (login, non-interactive), so profile.d gives
+    shims only. Its terminals are interactive non-login shells that read just
+    ~/.bashrc, so no cd hook ever loads, and in owners/s0n
+    ANSIBLE_VAULT_PASSWORD_FILE stays unset (`ansible-vault edit` prompts).
+  - **Observable check (`node`, `devops` on h0):** in a fresh herdr pane,
+    `cd owners/s0n` sets `ANSIBLE_VAULT_PASSWORD_FILE`; `type -a hc` still
+    lists `~/.local/bin/hc` first; an ssh login shell keeps exactly one mise
+    hook.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    the `devops` check on `node`.
+
+- [x] [P3] mise: `path-dupes trace <cmd>` explains one Command — every copy
+  on PATH in order, its Provider, the Winner, and the suggested fix — even when
+  the Command is not a Duplicate (idea from pathlint's `trace`)
+  - **Observable check:** `path-dupes trace uv` lists mise / Unmanaged /
+    pacman in PATH order; `trace` on a single-Provider Command shows it alone;
+    an unknown Command exits non-zero.
+  - Observed on `node` (`sl0p`) 2026-12-05: `trace uv` lists 4 PATH entries
+    — mise (install), mise shim (same Provider as #1), Unmanaged
+    `/usr/local/bin/uv`, pacman `uv` — with both fixes; `trace restic` shows
+    one Provider (install + shim), "not a Duplicate"; `trace olevba` the
+    broken pip install and its fixes; `trace java` the inactive shim falling
+    through to pacman; `trace gh` Accepted; `trace nosuchcmd` exits 1;
+    `trace node --json` parses. Symlinks show their target.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    `desktop`.
+
+- [x] [P3] mise: `path-dupes --accept <cmd>` prints a ready-to-paste
+  Accepted table for a Duplicate, `winner` filled from what wins now and
+  `reason = "TODO"`; it prints only, never writes a file
+  - **Observable check:** `path-dupes --accept node` prints a table that,
+    pasted into a temp `--accepted-dir`, turns `node` Accepted; a Command that
+    is not a Duplicate exits non-zero with a message.
+  - Observed on `node` (`sl0p`) 2026-12-05: `--accept node` prints
+    `[node]` / `winner = "mise"` / `reason = "TODO"` under a comment naming
+    who wins over whom and "already Accepted in …/node.toml"; written to a
+    temp `--accepted-dir`, `--json` shows `node` Accepted from that file
+    (likewise `uv`); `--accept restic` (one Provider) and
+    `--accept nosuch` exit 1 with a message.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    `desktop`.
+
+- [x] [P3] mise: `path-dupes` lints PATH itself — missing, duplicate
+  (same real dir twice) and writable-by-others directories (idea from
+  pathlint's `lint`)
+  - **Observable check:** with a PATH holding a missing dir, a dir listed
+    twice and a `chmod o+w` temp dir, each is reported once; the real PATH on
+    `node` reports what it finds, or nothing.
+  - Observed on `node` (`sl0p`) 2026-12-05: a PATH with a missing dir, an
+    `o+w` dir, a `1777` dir, `/bin` after `/usr/bin`, an empty and a
+    relative entry reports each once (9 findings incl. the real PATH's own),
+    listed before the Duplicates; also relative/empty entries, beyond the
+    item's three. The real PATH reports one: `#41
+    /nix/var/nix/profiles/default/bin` missing (nix's default profile, unused
+    here). `--json` has `.path_lint`; exit code unchanged.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    `desktop`.
+
+- [x] [P3] mise: `path-dupes` Bare installs beyond Python — `cargo install`
+  (`~/.cargo/bin`), `go install` (`~/go/bin`), `gem --user`, `npm -g`
+  outside mise (`/usr/lib/node_modules` files pacman does not own)
+  - **Observable check:** none of these exist on `node` (`sl0p`), so with
+    fake installs (via `CARGO_HOME`, `GOBIN`, a gem user dir and an npm
+    prefix in the scratchpad, put first on PATH) each shows as its own Bare
+    kind with the package name, a mise declaration (`cargo:`, `go:`, `gem:`,
+    `npm:`) and an uninstall; pacman-owned files under `/usr/lib/node_modules`
+    (e.g. `mermaid-cli`'s) stay pacman; the real report is unchanged.
+  - Observed on `node` (`sl0p`) 2026-12-05: fake `ripgrep` (cargo ledger),
+    `example.com/hello` (a real `go build` into `GOBIN`, package read with
+    `go version -m`), `rubocop` (gem wrapper; flagged broken — no
+    `/usr/bin/ruby3.3`) and `@acme/tool` (npm prefix) each show as their own
+    Bare kind with `cargo:`/`go:`/`gem:`/`npm:` and an uninstall; the gem
+    dir was injected by loading the script with `GEM_USER_DIRS` patched.
+    `trace mmdc` stays pacman `mermaid-cli`. The real report is **not**
+    unchanged: it gained one true finding, `npm agent-skill-manager`
+    (`/usr/bin/asm`, `sudo npm -g` with prefix `/usr`, not pacman-owned) —
+    added to the cleanup item.
+  - Closed by the human on 2026-12-12 in a triage of stale items; not seen:
+    `desktop`.
 
 - [x] [P3] nvim: send-to-terminal REPL for plain Lua and `hyprctl repl`
   (iron.nvim or yarepl.nvim; pick one). Conjure has no stdio client for plain
