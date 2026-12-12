@@ -55,6 +55,22 @@ that same `*.md` rule and is never linked.
   - Observable check, on both profiles: saving a unit with a bad
     `OnCalendar=` value shows a diagnostic; a clean unit (`hermes-backup.timer`)
     shows none; `:messages` empty.
+  - Picked `systemd-analyze verify` (nvim-lint's `systemd-analyze`): it ships
+    with systemd on both profiles and is systemd's own parser, so it knows
+    every key and value this systemd (262) knows; `systemdlint` is an extra
+    PyPI package with its own directive list, and was not tried. The
+    `ExecStart=` noise needs no filter: "Command … is not executable" has no
+    line number, and nvim-lint's `%f:%l:%m` keeps only `file:line:` messages
+    for the linted buffer. A `condition` skips Quadlet and drop-in files,
+    which verify refuses ("Failed to prepare filename").
+  - Seen on `node` (h0, `sl0p`), headless nvim, 2026-12-12: the repo's
+    `hermes-backup.timer` and `herdr-core.service` show no diagnostics; a copy
+    of the timer saved with `OnCalendar=dayly` shows `[systemd] L5: Failed to
+    parse calendar specification, ignoring: dayly`; a `.service` with
+    `Restartt=` and a missing binary shows the unknown key only — once from
+    `systemd`, once from `systemdls` (the LSP; both kept); a Quadlet
+    `.container` shows none; `:messages` empty each time. `desktop` not yet
+    seen.
 
 ## Backlog
 

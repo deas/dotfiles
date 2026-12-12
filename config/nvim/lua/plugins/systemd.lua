@@ -2,12 +2,42 @@
 -- hover docs and diagnostics. nvim-lspconfig ships its `systemd_lsp` config
 -- (filetype `systemd`, which Neovim sets for units under a systemd/ path,
 -- Quadlet's containers/systemd/ included); Mason installs the binary.
+--
+-- nvim-lint adds `systemd-analyze verify`, systemd's own parser, so it also
+-- catches what the LSP's directive list cannot (a bad `OnCalendar=` value).
+-- It reads the file on disk: results follow the last save. Only `file:line:`
+-- messages are kept, so whole-unit complaints such as "Command … is not
+-- executable" (an ExecStart= binary absent on this profile) are dropped, and
+-- so are lines about sibling units verify loads (a timer's .service).
+local unit_types = {
+  service = true, socket = true, timer = true, path = true, mount = true,
+  automount = true, swap = true, target = true, slice = true, scope = true,
+}
+
 return {
   {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
         systemd_lsp = {},
+      },
+    },
+  },
+
+  {
+    "mfussenegger/nvim-lint",
+    opts = {
+      linters_by_ft = {
+        systemd = { "systemd-analyze" },
+      },
+      linters = {
+        -- verify refuses Quadlet files (.container, …) and drop-in .conf
+        -- files ("Failed to prepare filename"); skip all but real units.
+        ["systemd-analyze"] = {
+          condition = function(ctx)
+            return unit_types[ctx.filename:match("%.(%w+)$") or ""] == true
+          end,
+        },
       },
     },
   },
