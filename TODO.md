@@ -76,11 +76,32 @@ that same `*.md` rule and is never linked.
   A `BufWritePost` autocmd for files whose path contains `systemd/user/`
   (repo and `~/.config` paths alike), so edits made in the repo take effect
   without a manual reload. Prefer this over `systemctl --user edit --full`,
-  which (to confirm) replaces the rcm symlink with a regular file. @claude
+  which replaces the rcm symlink with a regular file (confirmed below). @claude
   - Observable check, on `desktop`: change `Description=` of an installed
     user unit in the repo, save, and `systemctl --user show -p Description
     <unit>` reports the new text without a manual reload; `systemctl --user
     status <unit>` no longer warns "changed on disk". Revert afterwards.
+  - Done in `config/nvim/lua/plugins/systemd.lua`: a `BufWritePost` autocmd
+    on `*/systemd/user/*` and `*/containers/systemd/*` (Quadlet's generator
+    runs on reload) runs `systemctl --user daemon-reload` asynchronously and
+    warns only if it fails.
+  - Seen on `node` (h0, `sl0p`), 2026-12-12, which has a running user
+    manager and rcm-linked units, so the check ran there instead of on
+    `desktop`. A throwaway `claude-reload-test.service` (oneshot,
+    `RemainAfterExit=yes`, started), its source under a `systemd/user/` path
+    and symlinked into `~/.config/systemd/user` as rcm does; headless nvim
+    edits `Description=` and saves. Autocmd off (control): manager keeps the
+    old text, `NeedDaemonReload=yes`, `status` warns "changed on disk".
+    Autocmd on: new text at once, `NeedDaemonReload=no`, no warning. A
+    drop-in `claude-reload-test.service.d/override.conf` saved the same way
+    took effect at once. `:messages` empty each time. The unit, drop-in and
+    link were removed afterwards. An unloaded unit is no test: `systemctl
+    show` reads it fresh from disk either way.
+  - `systemctl --user edit --full` on that symlinked unit (under a pty,
+    scripted editor): "Successfully installed edited file", the link became
+    a regular 0644 file, and the source file kept the old text.
+  - Not seen: a Quadlet file (no `~/.config/containers/systemd` on `node`);
+    `desktop`.
 
 ## Backlog
 
