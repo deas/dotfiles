@@ -202,6 +202,42 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P3] nvim: turn on `systemd-lsp` for unit files. nvim-lspconfig
+  already ships a `systemd_lsp` config (JFryy/systemd-lsp) and Mason has
+  `systemd-lsp`; nothing enables it. Add `config/nvim/lua/plugins/systemd.lua`
+  (untagged root: most units live in `tag-node`) in the style of `qml.lua`.
+  - Observable check, on both `desktop` and `node`: open
+    `tag-node/config/systemd/user/hermes-backup.timer`; `:checkhealth vim.lsp`
+    shows `systemd_lsp` attached, `K` on `OnCalendar` shows its docs, a typo'd
+    key (`OnCalender=`) gets a diagnostic, and `:messages` is empty. Also
+    note whether Quadlet keys (`Image=` in a `.container`) are understood or
+    flagged as unknown.
+
+- [ ] [P3] nvim: lint systemd units on save with nvim-lint, running
+  `systemd-analyze verify` (or Mason's `systemdlint`; pick one, say why).
+  Units verified from the repo path may fail on `ExecStart=` binaries absent
+  on this profile; decide whether that is noise to filter.
+  - Observable check, on both profiles: saving a unit with a bad
+    `OnCalendar=` value shows a diagnostic; a clean unit (`hermes-backup.timer`)
+    shows none; `:messages` empty.
+
+- [ ] [P3] nvim: run `systemctl --user daemon-reload` after saving a unit.
+  A `BufWritePost` autocmd for files whose path contains `systemd/user/`
+  (repo and `~/.config` paths alike), so edits made in the repo take effect
+  without a manual reload. Prefer this over `systemctl --user edit --full`,
+  which (to confirm) replaces the rcm symlink with a regular file.
+  - Observable check, on `desktop`: change `Description=` of an installed
+    user unit in the repo, save, and `systemctl --user show -p Description
+    <unit>` reports the new text without a manual reload; `systemctl --user
+    status <unit>` no longer warns "changed on disk". Revert afterwards.
+
+- [ ] [P3] nvim: snippets for systemd units: a basic `.service` and a
+  `.timer` + oneshot `.service` pair, modelled on `hermes-backup.{timer,service}`.
+  Use the snippet engine LazyVim already runs (check which before adding one).
+  - Observable check, on either profile: in a new `x.service` under a
+    `systemd/` path, the snippet trigger appears in completion and expands to
+    a unit that `systemd-analyze verify --user` accepts.
+
 - [ ] [P2] gws: re-authenticate on h0 through a Personal-mode OAuth project
   (README-gws.md "One-time setup — browser side"). The current credential
   (External / `Testing` project `sl0p-507808`, logged in 2025-09-25) has
