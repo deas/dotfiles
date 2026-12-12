@@ -27,18 +27,28 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-## Backlog
-
 - [ ] [P3] nvim: turn on `systemd-lsp` for unit files. nvim-lspconfig
   already ships a `systemd_lsp` config (JFryy/systemd-lsp) and Mason has
   `systemd-lsp`; nothing enables it. Add `config/nvim/lua/plugins/systemd.lua`
-  (untagged root: most units live in `tag-node`) in the style of `qml.lua`.
+  (untagged root: most units live in `tag-node`) in the style of `qml.lua`. @claude
   - Observable check, on both `desktop` and `node`: open
     `tag-node/config/systemd/user/hermes-backup.timer`; `:checkhealth vim.lsp`
     shows `systemd_lsp` attached, `K` on `OnCalendar` shows its docs, a typo'd
     key (`OnCalender=`) gets a diagnostic, and `:messages` is empty. Also
     note whether Quadlet keys (`Image=` in a `.container`) are understood or
     flagged as unknown.
+  - Seen on `node` (h0, `sl0p`), 2026-12-12: in a tmux-hosted nvim, Mason
+    installed `systemd-lsp` (registry v2026.12.03) on first open and it
+    attached; `:checkhealth vim.lsp` lists `systemd_lsp` on
+    `hermes-backup.timer`; `K` on `OnCalendar` shows the systemd.timer(5)
+    text; `OnCalender=daily` gets "Unknown directive 'OnCalender' in [Timer]
+    section"; `:messages` empty. Quadlet: a `.container` under
+    `containers/systemd/` gets no diagnostics for `Image=`, `PublishPort=`,
+    `Volume=`, and hover on `Image=` documents it. Headless nvim does not
+    auto-install (mason-lspconfig skips `ensure_installed` when headless).
+    `desktop` not yet seen.
+
+## Backlog
 
 - [ ] [P3] nvim: lint systemd units on save with nvim-lint, running
   `systemd-analyze verify` (or Mason's `systemdlint`; pick one, say why).
