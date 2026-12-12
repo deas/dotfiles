@@ -48,15 +48,15 @@ that same `*.md` rule and is never linked.
     auto-install (mason-lspconfig skips `ensure_installed` when headless).
     `desktop` not yet seen.
 
-## Backlog
-
 - [ ] [P3] nvim: lint systemd units on save with nvim-lint, running
   `systemd-analyze verify` (or Mason's `systemdlint`; pick one, say why).
   Units verified from the repo path may fail on `ExecStart=` binaries absent
-  on this profile; decide whether that is noise to filter.
+  on this profile; decide whether that is noise to filter. @claude
   - Observable check, on both profiles: saving a unit with a bad
     `OnCalendar=` value shows a diagnostic; a clean unit (`hermes-backup.timer`)
     shows none; `:messages` empty.
+
+## Backlog
 
 - [ ] [P3] nvim: run `systemctl --user daemon-reload` after saving a unit.
   A `BufWritePost` autocmd for files whose path contains `systemd/user/`
