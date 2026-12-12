@@ -8,6 +8,10 @@
             {
                 "language": "clojure",
                 "path": "./clojure.json"
+            },
+            {
+                "language": "systemd",
+                "path": "./systemd.json"
             }
         ]
     }
