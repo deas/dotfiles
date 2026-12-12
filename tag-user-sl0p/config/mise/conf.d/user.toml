@@ -20,3 +20,6 @@ uv = "latest"
 "pypi:huggingface_hub" = "latest"
 # Secrets scanner (gitleaks successor); registry resolves to aqua:betterleaks/betterleaks.
 betterleaks = "latest"
+# TUI for systemd units and their journal; registry resolves to
+# aqua:rgwood/systemctl-tui (the ubi: backend is gone from mise).
+systemctl-tui = "latest"
