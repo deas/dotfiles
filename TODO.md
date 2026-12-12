@@ -72,17 +72,17 @@ that same `*.md` rule and is never linked.
     `.container` shows none; `:messages` empty each time. `desktop` not yet
     seen.
 
-## Backlog
-
 - [ ] [P3] nvim: run `systemctl --user daemon-reload` after saving a unit.
   A `BufWritePost` autocmd for files whose path contains `systemd/user/`
   (repo and `~/.config` paths alike), so edits made in the repo take effect
   without a manual reload. Prefer this over `systemctl --user edit --full`,
-  which (to confirm) replaces the rcm symlink with a regular file.
+  which (to confirm) replaces the rcm symlink with a regular file. @claude
   - Observable check, on `desktop`: change `Description=` of an installed
     user unit in the repo, save, and `systemctl --user show -p Description
     <unit>` reports the new text without a manual reload; `systemctl --user
     status <unit>` no longer warns "changed on disk". Revert afterwards.
+
+## Backlog
 
 - [ ] [P3] nvim: snippets for systemd units: a basic `.service` and a
   `.timer` + oneshot `.service` pair, modelled on `hermes-backup.{timer,service}`.
