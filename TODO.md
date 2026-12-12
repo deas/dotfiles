@@ -109,6 +109,21 @@ that same `*.md` rule and is never linked.
   - Observable check, on either profile: in a new `x.service` under a
     `systemd/` path, the snippet trigger appears in completion and expands to
     a unit that `systemd-analyze verify --user` accepts.
+  - LazyVim here completes with blink.cmp, whose snippets source reads
+    `config/nvim/snippets/package.json` (it already held clojure.json);
+    friendly-snippets has no systemd set. Added `systemd.json` there:
+    `service` (long-running, `WantedBy=default.target`), `oneshot` (for a
+    timer, no `[Install]`, as `hermes-backup.service`) and `timer` (as
+    `hermes-backup.timer`). `ExecStart=` defaults to `/usr/bin/true`, a
+    placeholder that verifies.
+  - Seen on `node` (h0, `sl0p`), 2026-12-12, nvim in tmux, new files under a
+    scratch `systemd/user/`: typed key by key, `onesh` and `timer` open the
+    menu with the snippet (`~`) first and a preview; `service` (sent in one
+    burst, so `<C-Space>` opened the menu) the same. Each accepted with
+    Enter and saved; `systemd-analyze --user verify x.service job.service
+    job.timer` exits 0 with no output. `:messages` only the write notices.
+    Caveat: on `time` alone friendly-snippets' global `time` (inserts the
+    clock) ranks first; on `timer` this one does.
 
 ## Backlog
 

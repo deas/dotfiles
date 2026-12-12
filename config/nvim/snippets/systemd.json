@@ -1,0 +1,53 @@
+{
+  "service": {
+    "prefix": "service",
+    "description": "Long-running user service (.service); WantedBy=default.target is the user manager's",
+    "body": [
+      "[Unit]",
+      "Description=${1:What this service does}",
+      "",
+      "[Service]",
+      "Type=${2:exec}",
+      "ExecStart=${3:/usr/bin/true}",
+      "Restart=${4:on-failure}",
+      "",
+      "[Install]",
+      "WantedBy=${5:default.target}",
+      "$0"
+    ]
+  },
+  "oneshot": {
+    "prefix": "oneshot",
+    "description": "Oneshot job for a timer (.service, no [Install]: the timer starts it), as hermes-backup.service",
+    "body": [
+      "[Unit]",
+      "Description=${1:What this job does}",
+      "",
+      "[Service]",
+      "Type=oneshot",
+      "ExecStart=${2:/usr/bin/true}",
+      "WorkingDirectory=%h",
+      "Nice=10",
+      "IOSchedulingClass=idle",
+      "$0"
+    ]
+  },
+  "timer": {
+    "prefix": "timer",
+    "description": "Timer starting the .service of the same name, as hermes-backup.timer",
+    "body": [
+      "[Unit]",
+      "Description=${1:When the job runs}",
+      "",
+      "[Timer]",
+      "OnCalendar=${2:daily}",
+      "RandomizedDelaySec=${3:30min}",
+      "# Catch up on the next boot if the machine was off at the scheduled time.",
+      "Persistent=true",
+      "",
+      "[Install]",
+      "WantedBy=timers.target",
+      "$0"
+    ]
+  }
+}
