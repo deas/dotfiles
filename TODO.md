@@ -28,15 +28,19 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-## Backlog
-
-- [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
+- [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3 @claude
   - It runs `find "$HOME" -maxdepth 3 -xtype l`, so links under
     `~/.config/nvim/lua/...` survive a removal (hit twice on 2026-12-13: the
     old theme link and the codecompanion scaffolding). Sweep the targets rcm
     manages instead of a fixed depth, still prompting per link.
+  - Not an unlimited-depth `find` over `$HOME`: the human reports it takes
+    very long on `desktop`. Instead, check where each path git has seen
+    deleted (history, plus the working tree) was linked.
   - **Observable check:** after removing a tracked file 5 levels deep and
     running `just rcm-sync`, `just rcm-clean` offers its dangling link.
+
+## Backlog
+
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
   report how they went. For a fix or a feature, each new bats test is shown
   failing with the fix reverted. No existing assertion is loosened unless
