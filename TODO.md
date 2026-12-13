@@ -41,6 +41,15 @@ that same `*.md` rule and is never linked.
     resolves under the current user's `$HOME` on a desktop, nvim starts with
     the omarchy theme's colorscheme, and switching the omarchy theme still
     hot-reloads nvim.
+  - Done as `tag-desktop/config/nvim/lua/plugins/theme.lua`, which `dofile`s
+    the theme from `$HOME`, plus an `fs_poll` on that theme file in
+    `omarchy-theme-hotreload.lua`: lazy's change detection only stats
+    `lua/plugins`, which no longer changes on a theme switch.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, headless nvim with a scratch
+    `$HOME` holding a fake omarchy state dir: starts with the theme's
+    colorscheme; flipping `current` to another theme switches it within 3s
+    with no manual event; no theme file starts on LazyVim's default; `:messages`
+    empty. The real desktop check is still open.
 
 ## Backlog
 
