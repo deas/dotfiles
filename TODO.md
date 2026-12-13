@@ -28,6 +28,14 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: confirm sidekick's Copilot status error in a real session @claude
+  - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
+    headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
+    LSP status notifications for client: 1`. Suspected artifact of force-loading
+    sidekick after the LSP had attached; not verified.
+  - **Observable check:** interactive nvim on `node`, open a file, run
+    `:checkhealth sidekick` — no `ERROR`. If it persists, find the cause.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,13 +193,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P2] nvim: confirm sidekick's Copilot status error in a real session
-  - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
-    headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
-    LSP status notifications for client: 1`. Suspected artifact of force-loading
-    sidekick after the LSP had attached; not verified.
-  - **Observable check:** interactive nvim on `node`, open a file, run
-    `:checkhealth sidekick` — no `ERROR`. If it persists, find the cause.
 - [ ] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup
   - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
     re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
