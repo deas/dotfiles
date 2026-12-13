@@ -192,11 +192,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: codecompanion rules load `CONVENTIONS.md`, not `AGENTS.md` / `CLAUDE.md`
-  - The repos here carry `AGENTS.md`; in-editor chat should get the same
-    instructions as the CLI agents.
-  - **Observable check:** a new codecompanion chat in this repo shows
-    `AGENTS.md` among its loaded rules.
 - [ ] [P3] nvim: Mason installs tools outside the mise/nix planes
   - ~37 binaries under `~/.local/share/nvim/mason/bin` on this node, several
     left over from desktop extras (`dlv`, `netcoredbg`, `ktlint`). Where a tool
@@ -250,6 +245,21 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: codecompanion rules load `CONVENTIONS.md`, not `AGENTS.md` / `CLAUDE.md`
+  - The repos here carry `AGENTS.md`; in-editor chat should get the same
+    instructions as the CLI agents.
+  - **Observable check:** a new codecompanion chat in this repo shows
+    `AGENTS.md` among its loaded rules.
+  - Needs no config change: `ai.lua` autoloads `{ "conventions", "default" }`,
+    and codecompanion's built-in `default` group (config.lua, aa3b23e0)
+    already lists `AGENTS.md`, `AGENT.md`, `CLAUDE.md`, `CLAUDE.local.md`,
+    `~/.claude/CLAUDE.md`, `.github/copilot-instructions.md` and others. The
+    `conventions` group stays: `CONVENTIONS.md` exists in `~/projects/autoweb`
+    and `~/projects/contentreich-incubator/cljw0mb`.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: `:CodeCompanionChat` in nvim in
+    tmux, cwd this repo, lists rules `.github/copilot-instructions.md`,
+    `AGENTS.md`, `CLAUDE.md`, `~/.claude/CLAUDE.md`. No prompt sent.
+    Untagged and unchanged, so `node` is enough.
 - [x] [P3] nvim: settle on one agent stack
   - Present today: copilot, sidekick, codecompanion (ACP → `opencode-sandbox`),
     VectorCode (disabled, but its `build` still runs `uv tool install`), mcphub
