@@ -43,10 +43,45 @@ nvim-check: rcm-sync
   fi
   exit "$rc"
 
-# Remove dotfile symlinks left dangling by a source that moved or went away.
-# Split out of rcm-sync because it prompts. Sweeps $HOME, so read each one.
+# Only links into the dotfiles dirs: 3 levels below $HOME (as before), and at
+# any depth where a file git has seen deleted (in history or the working tree)
+# was linked. No unbounded walk of $HOME, which takes very long on a desktop.
+# Split out of rcm-sync because it prompts, once per link.
+# Remove dotfile symlinks left dangling by a source that moved or went away
 rcm-clean:
-  find "$HOME" -maxdepth 3 -xtype l -ok rm {} \;
+  #!/usr/bin/env bash
+  set -uo pipefail
+  roots=()
+  for d in "$HOME/dotfiles-local" "$HOME/dotfiles-user" "$HOME/dotfiles" "{{repo}}"; do
+    roots+=("$(realpath -m -- "$d")")
+  done
+  into_dotfiles() {
+    local t
+    t=$(readlink -- "$1")
+    [[ $t == /* ]] || t="$(dirname -- "$1")/$t"
+    t=$(realpath -m -- "$t")
+    for r in "${roots[@]}"; do [[ $t == "$r"/* ]] && return 0; done
+    return 1
+  }
+  declare -A seen=()
+  dangling=()
+  add() {
+    [ -L "$1" ] && [ ! -e "$1" ] && [ -z "${seen[$1]:-}" ] && into_dotfiles "$1" || return 0
+    seen[$1]=1
+    dangling+=("$1")
+  }
+  while IFS= read -r -d '' l; do add "$l"; done < <(find "$HOME" -maxdepth 3 -type l -print0 2>/dev/null)
+  # rcm links repo path P (minus a tag-*/ or host-*/ prefix) as $HOME/.P
+  while IFS= read -r p; do
+    p=${p#tag-*/}
+    p=${p#host-*/}
+    add "$HOME/.$p"
+  done < <({ git -C "{{repo}}" log --no-renames --diff-filter=D --name-only --format=; git -C "{{repo}}" diff --no-renames --name-only --diff-filter=D HEAD; } | sort -u)
+  if [ ${#dangling[@]} -eq 0 ]; then
+    echo "rcm-clean: no dangling dotfiles links"
+    exit 0
+  fi
+  rm -i -- "${dangling[@]}"
 
 # Give Claude Code worktree sessions and subagents real Lanes: register the
 # lane-claude-hook WorktreeCreate and WorktreeRemove hooks in

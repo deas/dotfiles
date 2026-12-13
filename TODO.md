@@ -38,6 +38,25 @@ that same `*.md` rule and is never linked.
     deleted (history, plus the working tree) was linked.
   - **Observable check:** after removing a tracked file 5 levels deep and
     running `just rcm-sync`, `just rcm-clean` offers its dangling link.
+  - `rcm-clean` now offers only dangling links into the dotfiles dirs: found
+    3 levels deep (as before), plus, at any depth, at the `$HOME` path of
+    each file git has seen deleted (`git log --no-renames --diff-filter=D`
+    and `git diff … HEAD`, `tag-*/` / `host-*/` prefix dropped). Still
+    `rm -i`, once per link. Narrowed on purpose: the old `-maxdepth 3 -xtype
+    l` also offered links rcm never made (chromium's `SingletonLock`,
+    `SingletonSocket`, `SingletonCookie`; herdr's `herdr.sock.agent`), which
+    are dangling by design.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, with a throwaway tracked
+    `config/zzprobe/a/b/deep.txt` (`~/.config/zzprobe/a/b/deep.txt`, 5
+    levels), synced then `git rm`ed and synced again: the old recipe did not
+    offer it (red), the new one does, in 0.08s. A dangling
+    `~/.config/nvim/lua/plugins/neovim.lua` (from deleted
+    `tag-desktop/…/neovim.lua`) is offered; a dangling link at a deleted
+    path pointing outside the dotfiles (`/nonexistent/random.lua`) is not;
+    answering `y` removed exactly the two chosen links. Probe branch, files
+    and links removed afterwards. Also offered, left alone: dangling
+    `~/.bin/lab-kali`, `~/.bin/lab-target`, `~/.gemini/settings.json`.
+    Untagged recipe; the `desktop` timing is still to be seen.
 
 ## Backlog
 
