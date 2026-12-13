@@ -28,6 +28,20 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: the desktop theme plugin is a tracked symlink into `/home/deas` @claude
+  - `tag-desktop/config/nvim/lua/plugins/neovim.lua` →
+    `/home/deas/.local/state/omarchy/current/theme/neovim.lua`. Any other login
+    carrying the `desktop` tag gets a link it cannot read (observed
+    2026-10-24 as `sl0p`: `Permission denied`).
+  - Either move it to `tag-user-deas-desktop/` or have provisioning create it
+    relative to `$HOME` instead of tracking an absolute target.
+  - The hot-reload plugin `require`s `plugins.theme`, so the file must be
+    `theme.lua`; the rename to `neovim.lua` in `58347e8` broke hot-reload.
+  - **Observable check:** `readlink ~/.config/nvim/lua/plugins/theme.lua`
+    resolves under the current user's `$HOME` on a desktop, nvim starts with
+    the omarchy theme's colorscheme, and switching the omarchy theme still
+    hot-reloads nvim.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,16 +199,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P2] nvim: the desktop theme plugin is a tracked symlink into `/home/deas`
-  - `tag-desktop/config/nvim/lua/plugins/neovim.lua` →
-    `/home/deas/.local/state/omarchy/current/theme/neovim.lua`. Any other login
-    carrying the `desktop` tag gets a link it cannot read (observed
-    2026-10-24 as `sl0p`: `Permission denied`).
-  - Either move it to `tag-user-deas-desktop/` or have provisioning create it
-    relative to `$HOME` instead of tracking an absolute target.
-  - **Observable check:** `readlink ~/.config/nvim/lua/plugins/neovim.lua`
-    resolves under the current user's `$HOME` on a desktop, and switching the
-    omarchy theme still hot-reloads nvim.
 - [ ] [P2] nvim: buffers go stale while an agent edits files from another pane
   - LazyVim only `checktime`s on `FocusGained`/`TermClose`/`TermLeave`;
     `FocusGained` does not reach nvim inside tmux without `focus-events on`,
