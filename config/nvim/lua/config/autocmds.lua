@@ -9,7 +9,7 @@
 --
 -- https://github.com/LazyVim/LazyVim/discussions/4748
 vim.api.nvim_create_autocmd({ "TermOpen" }, {
-  group = nativeTermGroup,
+  group = vim.api.nvim_create_augroup("user_native_term", { clear = true }),
   pattern = "term://*",
   callback = function(event)
     local buf = event.buf
