@@ -38,6 +38,25 @@ that same `*.md` rule and is never linked.
     this config does not use.
   - **Observable check:** headless start clean; obsidian `:checkhealth` clean on a
     machine that has a vault.
+  - Done: `init.lua` defines `osv_launch()` always and requires osv inside it
+    (no startup warning, osv no longer loaded eagerly); codecompanion's
+    `log_level = "TRACE"` dropped (plugin default); obsidian now
+    `obsidian-nvim/obsidian.nvim`; transparency.lua's Telescope, NeoTree and
+    nvim-tree groups removed (nothing else here names them).
+  - Not done, wrong premise: `lazy.lua`'s second `LazyVim/LazyVim` spec is not
+    a repeat. LazyVim's own spec pins `version = "*"`, which `defaults.version`
+    does not override; that second spec keeps LazyVim on `main` (resolved:
+    `branch = "main", version = false`).
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: headless start `:messages`
+    empty, `just nvim-check` ok; osv not loaded at startup, `osv_launch()`
+    runs without error; Normal/NormalNC bg still none. With a scratch `$HOME`
+    holding `~/vaults/personal` (node has no vault): the fork loads
+    (`726b60c`, 2026-04-12), its client is on workspace `personal`, the
+    `:Obsidian…` commands exist, render-markdown's health has no error and
+    reports "obsidian: installed but should not conflict". This fork version
+    ships no health module, so `:checkhealth obsidian` reports "No
+    healthcheck found". The clone and its `lazy-lock.json` entry were removed
+    from node afterwards. Not yet seen on `desktop` with a real vault.
 
 ## Backlog
 

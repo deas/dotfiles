@@ -60,7 +60,7 @@ return {
     ]]
   },
   {
-    "epwalsh/obsidian.nvim",
+    "obsidian-nvim/obsidian.nvim", -- community fork; epwalsh/obsidian.nvim is unmaintained
     version = "*", -- recommended, use latest release instead of latest commit
     lazy = true,
     ft = "markdown",

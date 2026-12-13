@@ -5,9 +5,6 @@ return {
     "olimorris/codecompanion.nvim",
     -- branch = "v18",
     opts = {
-      opts = {
-        log_level = "TRACE", -- TRACE|DEBUG|ERROR|INFO
-      },
       adapters = {
         acp = {
           opencode_sandbox = function()

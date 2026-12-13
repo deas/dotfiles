@@ -20,11 +20,8 @@ end
 --   vim.print = dd
 -- end
 
-local status, osv = pcall(require, "osv")
-if not status then
-  vim.notify("Warning: Failed to load osv module", vim.log.levels.WARN)
-else
-  _G.osv_launch = function()
-    osv.launch({ port = 8086 })
-  end
+-- Start a Lua debug server for this nvim (one-small-step-for-vimkind, from the
+-- dap.nlua extra). Loaded on call, so a machine without osv starts quietly.
+_G.osv_launch = function()
+  require("osv").launch({ port = 8086 })
 end
