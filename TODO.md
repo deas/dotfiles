@@ -30,6 +30,13 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
+  - It runs `find "$HOME" -maxdepth 3 -xtype l`, so links under
+    `~/.config/nvim/lua/...` survive a removal (hit twice on 2026-12-13: the
+    old theme link and the codecompanion scaffolding). Sweep the targets rcm
+    manages instead of a fixed depth, still prompting per link.
+  - **Observable check:** after removing a tracked file 5 levels deep and
+    running `just rcm-sync`, `just rcm-clean` offers its dangling link.
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
   report how they went. For a fix or a feature, each new bats test is shown
   failing with the fix reverted. No existing assertion is loosened unless
@@ -185,13 +192,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: dead scaffolding copied from codecompanion's repo
-  - `tests/`, `scripts/minimal_init.lua`,
-    `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
-    requires a `tests.helpers` that does not exist. All are linked into
-    `~/.config/nvim`. Run `just rcm-clean` after removal for the stale links.
-  - **Observable check:** `lsrc | grep nvim` no longer lists them; headless start
-    has empty `:messages`.
 - [ ] [P3] nvim: `lua/plugins/random.lua` is a 500-line grab bag
   - Split by concern (`ai.lua`, `finder.lua`, `notes.lua`, `lang-extra.lua`) and
     delete the commented-out blocks (mcphub, old sidekick, old obsidian,
@@ -263,6 +263,23 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: dead scaffolding copied from codecompanion's repo
+  - `tests/`, `scripts/minimal_init.lua`,
+    `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
+    requires a `tests.helpers` that does not exist. All are linked into
+    `~/.config/nvim`. Run `just rcm-clean` after removal for the stale links.
+  - **Observable check:** `lsrc | grep nvim` no longer lists them; headless start
+    has empty `:messages`.
+  - Removed `tests/`, `scripts/minimal_init.lua`, `lua/plugins/example.lua`.
+    `lua/sandbox.lua` kept, by the human's choice: it is a `vlt.clj` vault
+    helper, not codecompanion scaffolding. (`config/nvim/Makefile` went with
+    the `just nvim-check` item.)
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: no file references them;
+    `lsrc` lists none of them (only `sandbox.lua`); the 4 dangling links
+    under `~/.config/nvim` (deeper than `just rcm-clean`'s `-maxdepth 3`)
+    and the emptied `tests/`, `scripts/` removed by hand; headless start
+    `:messages` empty; `just nvim-check` ok. Untagged; removals only, so
+    `node` is enough.
 - [x] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup
   - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
     re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
