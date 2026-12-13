@@ -109,3 +109,20 @@ Rules:
   blocker.
 - If an item's observable check could not be run, say which one and leave the
   item open. A change that has not been looked at is not done.
+
+Tests: for scripts with a bats suite (`local/bin/lane`, `lane-claude-hook`,
+`tests/*.bats`, run by `just test`; there is no CI). Config has no tests, and
+the observable check above covers it. Why: d34s `docs/ai-written-unit-tests.md`.
+
+- Never edit, skip, loosen or delete an existing test to make a change pass.
+  When the item itself changes intended behaviour, change the tests that pin
+  the old behaviour, and list each change in the proposal with its reason.
+- If a test and the intended behaviour disagree, stop and say so in the
+  proposal. Which one is wrong is the human's call.
+- Take expected values from the item, the spec or the bug report. Never take
+  them from running or reading the script under test. The exception is a
+  characterization test, which pins current behaviour on purpose before a
+  refactor or rewrite. Write one only when the item asks for it, and label it
+  as one in the test and in the proposal.
+- For a fix or a feature, the new test must fail before the change that makes
+  it pass. Show that run, with the fix reverted.

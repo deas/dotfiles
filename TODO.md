@@ -19,9 +19,10 @@ that same `*.md` rule and is never linked.
   `In progress`, `Done`.
 - An item may carry an owner tag `@<name>` (e.g. `@claude`) while in progress.
 - Keep one line per item; add detail as an indented sub-bullet if needed.
-- Every item names its **observable check** — there is no test suite here, so an
+- Every item names its **observable check**. Config has no test suite, so an
   item is not closable until someone has run the changed config and looked at
-  it. Say which **profile** (`desktop` / `node`) the check was run on; a change
+  it. The scripts with bats suites (`just test`) also follow the Tests rules in
+  AGENTS.md. Say which **profile** (`desktop` / `node`) the check was run on; a change
   under the untagged root is only checked once it has been seen on both, or the
   item says why one is enough.
 
