@@ -34,6 +34,17 @@ that same `*.md` rule and is never linked.
     `<leader>go` (mini-diff overlay toggle).
   - **Observable check:** after an uncommitted edit, `<leader>gR` opens a diff of
     exactly the changed files; which-key lists both maps.
+  - `<leader>gR` → `:CodeDiff` added to the vscode-diff spec in
+    `random.lua`. `<leader>go` already exists on `desktop` (LazyVim's
+    mini-diff extra, in `config/nvim/lazyvim.json`); `node` uses
+    `tag-node/config/nvim/lazyvim.json`, without that extra, so mini.diff is
+    not installed there and `<leader>go` is unmapped.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, nvim in tmux on a scratch repo
+    (3 committed files, uncommitted edits to 2): `<leader>gR` opened the
+    CodeDiff explorer listing `Changes (2)` alpha.txt and gamma.txt only,
+    alpha's added line shown in the diff; `:WhichKey <leader>g` lists
+    `R ➜ Review Changes (CodeDiff)`; `just nvim-check` ok. First use
+    downloaded `libvscode_diff_4.2.2.so` into the plugin dir.
 
 ## Backlog
 
