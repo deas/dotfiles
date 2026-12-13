@@ -28,25 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P3] nvim: let agents in `:terminal` open files in the parent nvim @claude
-  - `$NVIM` is set inside `:terminal`; a one-line `nvim-open file:line` wrapper
-    around `nvim --server "$NVIM" --remote` plus a sentence in AGENTS.md.
-  - **Observable check:** from a `:terminal`, `nvim-open README.md:10` opens it at
-    line 10 in the parent instance.
-  - `local/bin/nvim-open` (linked to `~/.local/bin`): `drop +LINE` of the
-    absolute path via `nvim --server "$NVIM" --remote-expr`, after
-    `wincmd p`, so the file opens in the window used before the terminal;
-    without `$NVIM` it runs `nvim +LINE FILE`. AGENTS.md › General Guidance
-    names it.
-  - Seen on `node` (h0, `sl0p`), 2026-12-13, nvim in tmux, `justfile` above a
-    `:terminal`: `nvim-open README.md:10` in the terminal exits 0; window 1
-    now shows README.md at line 10 (cursor on its line 10), the terminal
-    stays in window 2. Against a headless server: `it's dir/a b.txt:2`
-    opens at 2, a file named `x:5` opens as itself, no `:LINE` opens at 1, no
-    argument prints usage and exits 2. Without `$NVIM` in a plain shell it
-    starts nvim on README.md at 10:1. Untagged; `local/bin` has no profile
-    input, so `node` is enough.
-
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -252,6 +233,24 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: let agents in `:terminal` open files in the parent nvim
+  - `$NVIM` is set inside `:terminal`; a one-line `nvim-open file:line` wrapper
+    around `nvim --server "$NVIM" --remote` plus a sentence in AGENTS.md.
+  - **Observable check:** from a `:terminal`, `nvim-open README.md:10` opens it at
+    line 10 in the parent instance.
+  - `local/bin/nvim-open` (linked to `~/.local/bin`): `drop +LINE` of the
+    absolute path via `nvim --server "$NVIM" --remote-expr`, after
+    `wincmd p`, so the file opens in the window used before the terminal;
+    without `$NVIM` it runs `nvim +LINE FILE`. AGENTS.md › General Guidance
+    names it.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, nvim in tmux, `justfile` above a
+    `:terminal`: `nvim-open README.md:10` in the terminal exits 0; window 1
+    now shows README.md at line 10 (cursor on its line 10), the terminal
+    stays in window 2. Against a headless server: `it's dir/a b.txt:2`
+    opens at 2, a file named `x:5` opens as itself, no `:LINE` opens at 1, no
+    argument prints usage and exits 2. Without `$NVIM` in a plain shell it
+    starts nvim on README.md at 10:1. Untagged; `local/bin` has no profile
+    input, so `node` is enough.
 - [x] [P3] nvim: Mason installs tools outside the mise/nix planes
   - ~37 binaries under `~/.local/share/nvim/mason/bin` on this node, several
     left over from desktop extras (`dlv`, `netcoredbg`, `ktlint`). Where a tool
