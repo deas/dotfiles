@@ -37,6 +37,17 @@ that same `*.md` rule and is never linked.
     codecompanion (in-buffer chat); drop VectorCode.
   - **Observable check:** `:Lazy` lists only the chosen plugins; the chosen
     entrypoints open `claude` / `opencode` on both profiles.
+  - Removed the (disabled) VectorCode spec from `ai.lua`; nothing else to
+    drop: mcphub remnants went with the `random.lua` split, copilot stays as
+    sidekick's NES LSP (and the `ai.copilot` extra on `desktop`). VectorCode
+    was not installed on `node` (no plugin dir, no uv tool).
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: resolved lazy.nvim specs before
+    vs after differ only by VectorCode leaving the disabled list; AI plugins
+    are codecompanion (+history) and sidekick. In nvim in tmux:
+    `require("sidekick.cli").toggle({ name = "claude" })` opens claude (its
+    folder-trust prompt), `name = "opencode"` opens opencode (a child
+    `opencode.exe`, UI up within 10s), `:CodeCompanionChat` opens a chat
+    buffer. No prompt sent. `just nvim-check` ok. Not yet seen on `desktop`.
 
 ## Backlog
 
