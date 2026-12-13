@@ -28,6 +28,14 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: no mechanical check an agent can run after touching `config/nvim` @claude
+  - Replace the dead codecompanion `Makefile` with a `just nvim-check`: headless
+    start that fails on any error in `:messages`, plus a filtered
+    `:checkhealth` dump. (Note: mason-lspconfig skips `ensure_installed` when
+    headless, so missing servers only show up interactively.)
+  - **Observable check:** `just nvim-check` exits 0 on a clean tree, and exits
+    non-zero after deliberately introducing a `require("nope")` in a plugin spec.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -200,13 +208,6 @@ that same `*.md` rule and is never linked.
     `<leader>go` (mini-diff overlay toggle).
   - **Observable check:** after an uncommitted edit, `<leader>gR` opens a diff of
     exactly the changed files; which-key lists both maps.
-- [ ] [P2] nvim: no mechanical check an agent can run after touching `config/nvim`
-  - Replace the dead codecompanion `Makefile` with a `just nvim-check`: headless
-    start that fails on any error in `:messages`, plus a filtered
-    `:checkhealth` dump. (Note: mason-lspconfig skips `ensure_installed` when
-    headless, so missing servers only show up interactively.)
-  - **Observable check:** `just nvim-check` exits 0 on a clean tree, and exits
-    non-zero after deliberately introducing a `require("nope")` in a plugin spec.
 - [ ] [P2] nvim: confirm sidekick's Copilot status error in a real session
   - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
     headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
