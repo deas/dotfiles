@@ -87,9 +87,10 @@ a human reviews and approves before it is marked done. The loop:
 4. **Validate** by running the changed config and looking at it. The bar is the
    item's own **observable check**, written into the todo before the work
    starts. In practice: `just rcm-sync` (and `lsrc` to confirm what links where),
-   then exercise the tool — e.g. for nvim, a start with empty `:messages` and
-   `:checkhealth` for the touched plugin — and confirm `git status` shows no
-   tracked file dirtied beyond the intended change.
+   then exercise the tool — e.g. for nvim, `just nvim-check`, which exits
+   non-zero on any startup error; the `:checkhealth` ERRORs it lists only
+   inform, so read the ones for the touched plugin — and confirm `git status`
+   shows no tracked file dirtied beyond the intended change.
    - **Name the profile you checked on.** Untagged config reaches both `desktop`
      and `node`; a check run on one says nothing about the other.
 5. **Propose**: present the diff and what you actually observed — the command
