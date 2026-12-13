@@ -28,36 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P3] nvim: small cleanups @claude
-  - `lazy.lua`: the second `LazyVim/LazyVim` spec repeats `defaults.version = false`.
-  - `init.lua`: warns on every start if `osv` is missing; require it inside
-    `osv_launch()` instead.
-  - codecompanion `log_level = "TRACE"`.
-  - `epwalsh/obsidian.nvim` is unmaintained → `obsidian-nvim/obsidian.nvim`.
-  - `plugin/after/transparency.lua` lists Telescope/NeoTree/nvim-tree groups
-    this config does not use.
-  - **Observable check:** headless start clean; obsidian `:checkhealth` clean on a
-    machine that has a vault.
-  - Done: `init.lua` defines `osv_launch()` always and requires osv inside it
-    (no startup warning, osv no longer loaded eagerly); codecompanion's
-    `log_level = "TRACE"` dropped (plugin default); obsidian now
-    `obsidian-nvim/obsidian.nvim`; transparency.lua's Telescope, NeoTree and
-    nvim-tree groups removed (nothing else here names them).
-  - Not done, wrong premise: `lazy.lua`'s second `LazyVim/LazyVim` spec is not
-    a repeat. LazyVim's own spec pins `version = "*"`, which `defaults.version`
-    does not override; that second spec keeps LazyVim on `main` (resolved:
-    `branch = "main", version = false`).
-  - Seen on `node` (h0, `sl0p`), 2026-12-13: headless start `:messages`
-    empty, `just nvim-check` ok; osv not loaded at startup, `osv_launch()`
-    runs without error; Normal/NormalNC bg still none. With a scratch `$HOME`
-    holding `~/vaults/personal` (node has no vault): the fork loads
-    (`726b60c`, 2026-04-12), its client is on workspace `personal`, the
-    `:Obsidian…` commands exist, render-markdown's health has no error and
-    reports "obsidian: installed but should not conflict". This fork version
-    ships no health module, so `:checkhealth obsidian` reports "No
-    healthcheck found". The clone and its `lazy-lock.json` entry were removed
-    from node afterwards. Not yet seen on `desktop` with a real vault.
-
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -253,6 +223,37 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: small cleanups
+  - `lazy.lua`: the second `LazyVim/LazyVim` spec repeats `defaults.version = false`.
+  - `init.lua`: warns on every start if `osv` is missing; require it inside
+    `osv_launch()` instead.
+  - codecompanion `log_level = "TRACE"`.
+  - `epwalsh/obsidian.nvim` is unmaintained → `obsidian-nvim/obsidian.nvim`.
+  - `plugin/after/transparency.lua` lists Telescope/NeoTree/nvim-tree groups
+    this config does not use.
+  - **Observable check:** headless start clean; obsidian `:checkhealth` clean on a
+    machine that has a vault.
+  - Done: `init.lua` defines `osv_launch()` always and requires osv inside it
+    (no startup warning, osv no longer loaded eagerly); codecompanion's
+    `log_level = "TRACE"` dropped (plugin default); obsidian now
+    `obsidian-nvim/obsidian.nvim`; transparency.lua's Telescope, NeoTree and
+    nvim-tree groups removed (nothing else here names them).
+  - Not done, wrong premise: `lazy.lua`'s second `LazyVim/LazyVim` spec is not
+    a repeat. LazyVim's own spec pins `version = "*"`, which `defaults.version`
+    does not override; that second spec keeps LazyVim on `main` (resolved:
+    `branch = "main", version = false`).
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: headless start `:messages`
+    empty, `just nvim-check` ok; osv not loaded at startup, `osv_launch()`
+    runs without error; Normal/NormalNC bg still none. With a scratch `$HOME`
+    holding `~/vaults/personal` (node has no vault): the fork loads
+    (`726b60c`, 2026-04-12), its client is on workspace `personal`, the
+    `:Obsidian…` commands exist, render-markdown's health has no error and
+    reports "obsidian: installed but should not conflict". This fork version
+    ships no health module, so `:checkhealth obsidian` reports "No
+    healthcheck found". The clone and its `lazy-lock.json` entry were removed
+    from node afterwards.
+  - Desktop check run by the human on a `desktop`, 2026-12-13, reported
+    passing; details not recorded here.
 - [x] [P3] nvim: let agents in `:terminal` open files in the parent nvim
   - `$NVIM` is set inside `:terminal`; a one-line `nvim-open file:line` wrapper
     around `nvim --server "$NVIM" --remote` plus a sentence in AGENTS.md.
