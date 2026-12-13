@@ -28,6 +28,13 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: no one-keystroke review of what an agent changed @claude
+  - `vscode-diff.nvim` (`:CodeDiff`), `difft.nvim` and mini-diff are installed
+    with no keymaps. Bind e.g. `<leader>gR` (working tree vs HEAD) and
+    `<leader>go` (mini-diff overlay toggle).
+  - **Observable check:** after an uncommitted edit, `<leader>gR` opens a diff of
+    exactly the changed files; which-key lists both maps.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,12 +192,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P2] nvim: no one-keystroke review of what an agent changed
-  - `vscode-diff.nvim` (`:CodeDiff`), `difft.nvim` and mini-diff are installed
-    with no keymaps. Bind e.g. `<leader>gR` (working tree vs HEAD) and
-    `<leader>go` (mini-diff overlay toggle).
-  - **Observable check:** after an uncommitted edit, `<leader>gR` opens a diff of
-    exactly the changed files; which-key lists both maps.
 - [ ] [P2] nvim: confirm sidekick's Copilot status error in a real session
   - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
     headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
