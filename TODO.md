@@ -185,13 +185,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P2] nvim: confirm sidekick's Copilot status error in a real session
-  - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
-    headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
-    LSP status notifications for client: 1`. Suspected artifact of force-loading
-    sidekick after the LSP had attached; not verified.
-  - **Observable check:** interactive nvim on `node`, open a file, run
-    `:checkhealth sidekick` — no `ERROR`. If it persists, find the cause.
 - [ ] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup
   - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
     re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
@@ -275,6 +268,21 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] nvim: confirm sidekick's Copilot status error in a real session
+  - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
+    headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
+    LSP status notifications for client: 1`. Suspected artifact of force-loading
+    sidekick after the LSP had attached; not verified.
+  - **Observable check:** interactive nvim on `node`, open a file, run
+    `:checkhealth sidekick` — no `ERROR`. If it persists, find the cause.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, interactive nvim in tmux,
+    `justfile` open: `:checkhealth sidekick` has no ERROR. "Copilot LSP
+    `copilot` is enabled" and "Sidekick is handling Copilot LSP status
+    notifications for client: 1"; client 1 is `copilot`. 9 WARNINGs, all
+    AI CLI tools not installed. So the old error was a headless artifact, as
+    suspected. `just nvim-check` (headless) still lists `sidekick: ERROR No
+    Copilot LSP server is enabled`: the same artifact, as headless never
+    enables the copilot server. No config change.
 - [x] [P2] nvim: no one-keystroke review of what an agent changed
   - `vscode-diff.nvim` (`:CodeDiff`), `difft.nvim` and mini-diff are installed
     with no keymaps. Bind e.g. `<leader>gR` (working tree vs HEAD) and
