@@ -28,18 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup @claude
-  - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
-    re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
-  - **Observable check:** `:source` the file twice, `:autocmd TermOpen` lists the
-    callback once, under the named group.
-  - Seen on `node` (h0, `sl0p`), 2026-12-13: sourcing the file twice in
-    `nvim --clean` gave 2 `TermOpen term://*` autocmds, both `group=nil`,
-    before the fix; after it, 1, under `user_native_term`. In the full config
-    a `:terminal` gets its buffer-local `<C-h>`, `<C-k>`, `<Esc><Esc>` maps;
-    `just nvim-check` ok. Untagged, but the file has no profile-specific
-    input, so `node` is enough.
-
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -275,6 +263,17 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup
+  - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
+    re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
+  - **Observable check:** `:source` the file twice, `:autocmd TermOpen` lists the
+    callback once, under the named group.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: sourcing the file twice in
+    `nvim --clean` gave 2 `TermOpen term://*` autocmds, both `group=nil`,
+    before the fix; after it, 1, under `user_native_term`. In the full config
+    a `:terminal` gets its buffer-local `<C-h>`, `<C-k>`, `<Esc><Esc>` maps;
+    `just nvim-check` ok. Untagged, but the file has no profile-specific
+    input, so `node` is enough.
 - [x] [P2] nvim: confirm sidekick's Copilot status error in a real session
   - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
     headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
