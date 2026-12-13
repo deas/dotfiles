@@ -28,6 +28,28 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: buffers go stale while an agent edits files from another pane @claude
+  - LazyVim only `checktime`s on `FocusGained`/`TermClose`/`TermLeave`;
+    `FocusGained` does not reach nvim inside tmux without `focus-events on`,
+    which no tmux config here sets.
+  - Fix with `set -g focus-events on` plus a `checktime` on `CursorHold` /
+    `BufEnter`, or sidekick's `cli.watch` — decide which, not both.
+  - **Observable check:** with a file open in nvim, edit it from another tmux
+    pane (e.g. `claude` or `sed -i`); the buffer shows the change without `:e`,
+    on `node` and `desktop`.
+  - Needs no config change. Neovim 0.13 `'autoread'` (default on) uses file
+    system watchers and reloads buffers on external change (`news.txt`:
+    "'autoread' uses file system watchers to detect external changes in
+    real-time"). The premise above is also stale: `config/tmux/tmux.conf`
+    sets `focus-events on`. sidekick's `cli.watch` would not cover this: it
+    runs only while a sidekick terminal is open inside nvim.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, neovim 0.13.0-1 (pacman), in a
+    throwaway tmux server on this repo's tmux.conf with a focused client
+    attached: nvim pane inactive throughout, the file changed from the other
+    pane by `echo >`, `sed -i` (twice) and write-then-`mv` (twice); each time
+    `capture-pane` showed the new line within 3s, no `:e`, no pane switch.
+    Not yet seen on `desktop`, which needs nvim >= 0.13 for this.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,15 +207,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P2] nvim: buffers go stale while an agent edits files from another pane
-  - LazyVim only `checktime`s on `FocusGained`/`TermClose`/`TermLeave`;
-    `FocusGained` does not reach nvim inside tmux without `focus-events on`,
-    which no tmux config here sets.
-  - Fix with `set -g focus-events on` plus a `checktime` on `CursorHold` /
-    `BufEnter`, or sidekick's `cli.watch` — decide which, not both.
-  - **Observable check:** with a file open in nvim, edit it from another tmux
-    pane (e.g. `claude` or `sed -i`); the buffer shows the change without `:e`,
-    on `node` and `desktop`.
 - [ ] [P2] nvim: no one-keystroke review of what an agent changed
   - `vscode-diff.nvim` (`:CodeDiff`), `difft.nvim` and mini-diff are installed
     with no keymaps. Bind e.g. `<leader>gR` (working tree vs HEAD) and
