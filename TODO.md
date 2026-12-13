@@ -28,6 +28,13 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: `lua/plugins/random.lua` is a 500-line grab bag @claude
+  - Split by concern (`ai.lua`, `finder.lua`, `notes.lua`, `lang-extra.lua`) and
+    delete the commented-out blocks (mcphub, old sidekick, old obsidian,
+    lualine workaround) — git keeps them.
+  - **Observable check:** `:Lazy` shows the same plugin set before and after
+    (diff the list), headless start clean.
+
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -192,12 +199,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: `lua/plugins/random.lua` is a 500-line grab bag
-  - Split by concern (`ai.lua`, `finder.lua`, `notes.lua`, `lang-extra.lua`) and
-    delete the commented-out blocks (mcphub, old sidekick, old obsidian,
-    lualine workaround) — git keeps them.
-  - **Observable check:** `:Lazy` shows the same plugin set before and after
-    (diff the list), headless start clean.
 - [ ] [P3] nvim: settle on one agent stack
   - Present today: copilot, sidekick, codecompanion (ACP → `opencode-sandbox`),
     VectorCode (disabled, but its `build` still runs `uv tool install`), mcphub
