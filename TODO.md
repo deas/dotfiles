@@ -192,12 +192,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: `lua/plugins/random.lua` is a 500-line grab bag
-  - Split by concern (`ai.lua`, `finder.lua`, `notes.lua`, `lang-extra.lua`) and
-    delete the commented-out blocks (mcphub, old sidekick, old obsidian,
-    lualine workaround) — git keeps them.
-  - **Observable check:** `:Lazy` shows the same plugin set before and after
-    (diff the list), headless start clean.
 - [ ] [P3] nvim: settle on one agent stack
   - Present today: copilot, sidekick, codecompanion (ACP → `opencode-sandbox`),
     VectorCode (disabled, but its `build` still runs `uv tool install`), mcphub
@@ -263,6 +257,26 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: `lua/plugins/random.lua` is a 500-line grab bag
+  - Split by concern (`ai.lua`, `finder.lua`, `notes.lua`, `lang-extra.lua`) and
+    delete the commented-out blocks (mcphub, old sidekick, old obsidian,
+    lualine workaround) — git keeps them.
+  - **Observable check:** `:Lazy` shows the same plugin set before and after
+    (diff the list), headless start clean.
+  - Split into `ai.lua` (codecompanion, VectorCode), `finder.lua` (fff, oil),
+    `git.lua` (vscode-diff, difft), `notes.lua` (obsidian + vault discovery,
+    render-markdown, neovim-tips), `lang-extra.lua` (Fennel, Clojure,
+    neotest-python, mini.test) and `editor.lua` (hardtime, smear-cursor).
+    Deleted the commented-out mcphub, old sidekick, old obsidian, lualine
+    workaround, local-lua dap adapter, `inspect_to_buffer`, and dead
+    codecompanion option blocks.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: a headless dump of every
+    resolved lazy.nvim plugin spec (merged opts, keys, events, deps, …),
+    before vs after, with node's extras (71 plugins) and with desktop's
+    `config/nvim/lazyvim.json` (101 plugins): same plugin set, all specs
+    identical except nvim-treesitter `ensure_installed` listing `fennel`
+    before `qmljs` (merge order: `lang-extra.lua` now sorts before
+    `qml.lua`); same entries. Headless `:messages` empty; `just nvim-check` ok.
 - [x] [P3] nvim: dead scaffolding copied from codecompanion's repo
   - `tests/`, `scripts/minimal_init.lua`,
     `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
