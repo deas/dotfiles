@@ -28,15 +28,16 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-## Backlog
-
-- [ ] [P3] agents: point AGENTS.md step 4's nvim example at `just nvim-check`
+- [ ] [P3] agents: point AGENTS.md step 4's nvim example at `just nvim-check` @claude
   - "Validate" still describes the nvim check in prose ("a start with empty
     `:messages` and `:checkhealth` for the touched plugin"). Name
     `just nvim-check` there, and say its `:checkhealth` ERRORs only inform.
   - **Observable check:** the AGENTS.md diff names `just nvim-check` in step 4;
     `just nvim-check` still exits 0. Profile: n/a (docs only; `*.md` is
     rcm-excluded).
+
+## Backlog
+
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
   report how they went. For a fix or a feature, each new bats test is shown
   failing with the fix reverted. No existing assertion is loosened unless
