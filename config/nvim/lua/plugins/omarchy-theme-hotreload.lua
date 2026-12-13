@@ -7,6 +7,18 @@ return {
 		config = function()
 			local transparency_file = vim.fn.stdpath("config") .. "/plugin/after/transparency.lua"
 
+			-- plugins/theme.lua (tag-desktop) reads the omarchy theme at load time, so
+			-- lazy's change detection, which stats lua/plugins, never sees a theme
+			-- switch. Poll the theme file itself and raise the same event.
+			local theme_file = vim.fn.expand("~/.local/state/omarchy/current/theme/neovim.lua")
+			vim.uv.new_fs_poll():start(
+				theme_file,
+				1000,
+				vim.schedule_wrap(function()
+					vim.api.nvim_exec_autocmds("User", { pattern = "LazyReload", modeline = false })
+				end)
+			)
+
 			vim.api.nvim_create_autocmd("User", {
 				pattern = "LazyReload",
 				callback = function()
