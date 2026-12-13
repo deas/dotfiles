@@ -28,6 +28,12 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: codecompanion rules load `CONVENTIONS.md`, not `AGENTS.md` / `CLAUDE.md` @claude
+  - The repos here carry `AGENTS.md`; in-editor chat should get the same
+    instructions as the CLI agents.
+  - **Observable check:** a new codecompanion chat in this repo shows
+    `AGENTS.md` among its loaded rules.
+
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -192,11 +198,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: codecompanion rules load `CONVENTIONS.md`, not `AGENTS.md` / `CLAUDE.md`
-  - The repos here carry `AGENTS.md`; in-editor chat should get the same
-    instructions as the CLI agents.
-  - **Observable check:** a new codecompanion chat in this repo shows
-    `AGENTS.md` among its loaded rules.
 - [ ] [P3] nvim: Mason installs tools outside the mise/nix planes
   - ~37 binaries under `~/.local/share/nvim/mason/bin` on this node, several
     left over from desktop extras (`dlv`, `netcoredbg`, `ktlint`). Where a tool
