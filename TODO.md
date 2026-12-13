@@ -28,23 +28,12 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] agents: adopt the d34s "Tests" rules for the scripts with bats
-  suites (`local/bin/lane`, `lane-claude-hook` and `tests/*.bats`) as a
-  delta in AGENTS.md › Todo Processing. Why: d34s
-  `docs/ai-written-unit-tests.md`. This repo's loop does not defer to the
-  d34s loop, so it has to state the rules itself. Config is out of scope,
-  because step 4's observable check already covers it. @claude
-  - Observable check: the AGENTS.md diff adds a "Tests" block under Rules,
-    scoped to scripts that have a bats suite. TODO.md's "there is no test
-    suite here" line is corrected. `just test` stays green with no test
-    file touched. Profile: n/a (docs only; `*.md` is rcm-excluded).
-
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
   report how they went. For a fix or a feature, each new bats test is shown
   failing with the fix reverted. No existing assertion is loosened unless
-  the item changes intended behaviour. Blocked on the item above.
+  the item changes intended behaviour.
   - Observable check: each of those proposals for a fix or feature carries
     the red run (fix reverted) and the green run. Every proposal lists any
     change to an existing test with its reason, and labels any
@@ -317,6 +306,21 @@ that same `*.md` rule and is never linked.
     removed their dangling links.
 
 ## Done
+
+- [x] [P2] agents: adopt the d34s "Tests" rules for the scripts with bats
+  suites (`local/bin/lane`, `lane-claude-hook` and `tests/*.bats`) as a
+  delta in AGENTS.md › Todo Processing. Why: d34s
+  `docs/ai-written-unit-tests.md`. This repo's loop does not defer to the
+  d34s loop, so it has to state the rules itself. Config is out of scope,
+  because step 4's observable check already covers it.
+  - Observable check: the AGENTS.md diff adds a "Tests" block under Rules,
+    scoped to scripts that have a bats suite. TODO.md's "there is no test
+    suite here" line is corrected. `just test` stays green with no test
+    file touched. Profile: n/a (docs only; `*.md` is rcm-excluded).
+  - Seen 2026-12-13 (commit `20dff79`): the AGENTS.md diff adds the Tests block
+    (+17), TODO.md drops "there is no test suite here", `just test` runs
+    68 ok and 0 not ok, and no file under `tests/` or `local/bin/` changed.
+    No profile check: both files are `*.md` (rcm-excluded).
 
 - [x] [P3] nvim: turn on `systemd-lsp` for unit files. nvim-lspconfig
   already ships a `systemd_lsp` config (JFryy/systemd-lsp) and Mason has
