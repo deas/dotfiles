@@ -28,6 +28,16 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: settle on one agent stack @claude
+  - Present today: copilot, sidekick, codecompanion (ACP → `opencode-sandbox`),
+    VectorCode (disabled, but its `build` still runs `uv tool install`), mcphub
+    remnants. Proposal: sidekick for terminal CLIs, codecompanion only if
+    in-buffer chat is wanted.
+  - Decided by the human, 2026-12-13: keep sidekick (terminal CLIs) and
+    codecompanion (in-buffer chat); drop VectorCode.
+  - **Observable check:** `:Lazy` lists only the chosen plugins; the chosen
+    entrypoints open `claude` / `opencode` on both profiles.
+
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -192,13 +202,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: settle on one agent stack
-  - Present today: copilot, sidekick, codecompanion (ACP → `opencode-sandbox`),
-    VectorCode (disabled, but its `build` still runs `uv tool install`), mcphub
-    remnants. Proposal: sidekick for terminal CLIs, codecompanion only if
-    in-buffer chat is wanted. **Needs a human decision before it is picked.**
-  - **Observable check:** `:Lazy` lists only the chosen plugins; the chosen
-    entrypoints open `claude` / `opencode` on both profiles.
 - [ ] [P3] nvim: codecompanion rules load `CONVENTIONS.md`, not `AGENTS.md` / `CLAUDE.md`
   - The repos here carry `AGENTS.md`; in-editor chat should get the same
     instructions as the CLI agents.
