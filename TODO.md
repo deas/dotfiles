@@ -28,6 +28,12 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup @claude
+  - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
+    re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
+  - **Observable check:** `:source` the file twice, `:autocmd TermOpen` lists the
+    callback once, under the named group.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,11 +191,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: `autocmds.lua` passes an undefined global as the augroup
-  - `group = nativeTermGroup` is `nil`, so the TermOpen autocmd has no group and
-    re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
-  - **Observable check:** `:source` the file twice, `:autocmd TermOpen` lists the
-    callback once, under the named group.
 - [ ] [P3] nvim: dead scaffolding copied from codecompanion's repo
   - `tests/`, `scripts/minimal_init.lua`,
     `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
