@@ -192,13 +192,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: Mason installs tools outside the mise/nix planes
-  - ~37 binaries under `~/.local/share/nvim/mason/bin` on this node, several
-    left over from desktop extras (`dlv`, `netcoredbg`, `ktlint`). Where a tool
-    is declared in mise or nix, set `mason = false` like `qml.lua` does.
-    fff.nvim's `build` downloads a binary for the same reason.
-  - **Observable check:** for each moved tool, `:LspInfo` / `:checkhealth`
-    shows it resolved from the mise/nix path, not `mason/bin`.
 - [ ] [P3] nvim: let agents in `:terminal` open files in the parent nvim
   - `$NVIM` is set inside `:terminal`; a one-line `nvim-open file:line` wrapper
     around `nvim --server "$NVIM" --remote` plus a sentence in AGENTS.md.
@@ -245,6 +238,20 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] nvim: Mason installs tools outside the mise/nix planes
+  - ~37 binaries under `~/.local/share/nvim/mason/bin` on this node, several
+    left over from desktop extras (`dlv`, `netcoredbg`, `ktlint`). Where a tool
+    is declared in mise or nix, set `mason = false` like `qml.lua` does.
+    fff.nvim's `build` downloads a binary for the same reason.
+  - **Observable check:** for each moved tool, `:LspInfo` / `:checkhealth`
+    shows it resolved from the mise/nix path, not `mason/bin`.
+  - Nothing to move. Seen on `node` (h0, `sl0p`), 2026-12-13: none of the 38
+    tools in `~/.local/share/nvim/mason/bin` is declared in a tracked mise or
+    nix file (`config/mise/conf.d/s0u.toml`, `tag-node/.../h0.toml`,
+    `tag-user-sl0p/.../user.toml`, `00-base.nix`, `50-node.nix`). pacman also
+    installs `shellcheck`, `shfmt`, `tflint`; left with Mason.
+  - Closed by the human's decision, 2026-12-13: Mason keeps managing editor
+    tools; one moves only once someone declares it in mise or nix.
 - [x] [P3] nvim: codecompanion rules load `CONVENTIONS.md`, not `AGENTS.md` / `CLAUDE.md`
   - The repos here carry `AGENTS.md`; in-editor chat should get the same
     instructions as the CLI agents.
