@@ -28,6 +28,30 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] nvim: no one-keystroke review of what an agent changed @claude
+  - `vscode-diff.nvim` (`:CodeDiff`), `difft.nvim` and mini-diff are installed
+    with no keymaps. Bind e.g. `<leader>gR` (working tree vs HEAD) and
+    `<leader>go` (mini-diff overlay toggle).
+  - **Observable check:** after an uncommitted edit, `<leader>gR` opens a diff of
+    exactly the changed files; which-key lists both maps.
+  - `<leader>gR` → `:CodeDiff` added to the vscode-diff spec in
+    `random.lua`. `<leader>go` already exists on `desktop` (LazyVim's
+    mini-diff extra, in `config/nvim/lazyvim.json`); `node` uses
+    `tag-node/config/nvim/lazyvim.json`, which lacked that extra; the human
+    chose to enable it there too (mini.diff replaces gitsigns on `node`).
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, nvim in tmux on a scratch repo
+    (3 committed files, uncommitted edits to 2): `<leader>gR` opened the
+    CodeDiff explorer listing `Changes (2)` alpha.txt and gamma.txt only,
+    alpha's added line shown in the diff; `:WhichKey <leader>g` lists
+    `R ➜ Review Changes (CodeDiff)`; `just nvim-check` ok. First use
+    downloaded `libvscode_diff_4.2.2.so` into the plugin dir.
+  - Seen on `node`, same day, after adding the mini-diff extra: in a modified
+    file `<leader>go` turns mini.diff's overlay on then off again
+    (`MiniDiff.get_buf_data(0).overlay` false → true → false, 1 hunk),
+    the changed word is highlighted; gitsigns is not loaded;
+    `:WhichKey <leader>g` lists `o ➜ Toggle mini.diff overlay` and `R`;
+    `just nvim-check` ok. Not yet seen on `desktop`.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,12 +209,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P2] nvim: no one-keystroke review of what an agent changed
-  - `vscode-diff.nvim` (`:CodeDiff`), `difft.nvim` and mini-diff are installed
-    with no keymaps. Bind e.g. `<leader>gR` (working tree vs HEAD) and
-    `<leader>go` (mini-diff overlay toggle).
-  - **Observable check:** after an uncommitted edit, `<leader>gR` opens a diff of
-    exactly the changed files; which-key lists both maps.
 - [ ] [P2] nvim: confirm sidekick's Copilot status error in a real session
   - 2026-10-24, after enabling the sidekick extra on `node` (`8c19b51`), a
     headless `:checkhealth sidekick` reported `Sidekick is not handling Copilot
