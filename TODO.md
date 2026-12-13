@@ -28,25 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P3] rcm: `config/nvim/.neoconf.json` (and `.gitignore`) are tracked @claude
-  but never linked: rcm skips dotfiles nested in a directory. Decide whether
-  `.neoconf.json` should reach `~/.config/nvim` (e.g. a `hooks/post-up` link)
-  or be dropped from the repo.
-  - Observable check, on `node` and `desktop`: either
-    `~/.config/nvim/.neoconf.json` links to the repo and `:Neoconf show`
-    reflects it, or the file is gone and nothing referenced it.
-  - Decided by the human, 2026-12-13: drop `.neoconf.json`. Nothing would
-    read it: neoconf.nvim is LazyVim's opt-in `lsp.neoconf` extra, enabled on
-    neither profile, and its `neodev` section targets a plugin lazydev
-    replaced. `config/nvim/.gitignore` stays: git applies it in the repo,
-    where it keeps `config/nvim/lazy-lock.json` untracked; it needs no link.
-  - Seen on `node` (h0, `sl0p`), 2026-12-13: `git grep -i neoconf` outside
-    TODO.md finds nothing; `lsrc` lists nothing for it with node's or
-    desktop's profile; `~/.config/nvim` has no such file; `just nvim-check`
-    ok; `git check-ignore` still matches `config/nvim/lazy-lock.json` via
-    `config/nvim/.gitignore:9`. The file was never linked, so nothing changes
-    on either profile.
-
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -235,6 +216,24 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P3] rcm: `config/nvim/.neoconf.json` (and `.gitignore`) are tracked
+  but never linked: rcm skips dotfiles nested in a directory. Decide whether
+  `.neoconf.json` should reach `~/.config/nvim` (e.g. a `hooks/post-up` link)
+  or be dropped from the repo.
+  - Observable check, on `node` and `desktop`: either
+    `~/.config/nvim/.neoconf.json` links to the repo and `:Neoconf show`
+    reflects it, or the file is gone and nothing referenced it.
+  - Decided by the human, 2026-12-13: drop `.neoconf.json`. Nothing would
+    read it: neoconf.nvim is LazyVim's opt-in `lsp.neoconf` extra, enabled on
+    neither profile, and its `neodev` section targets a plugin lazydev
+    replaced. `config/nvim/.gitignore` stays: git applies it in the repo,
+    where it keeps `config/nvim/lazy-lock.json` untracked; it needs no link.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: `git grep -i neoconf` outside
+    TODO.md finds nothing; `lsrc` lists nothing for it with node's or
+    desktop's profile; `~/.config/nvim` has no such file; `just nvim-check`
+    ok; `git check-ignore` still matches `config/nvim/lazy-lock.json` via
+    `config/nvim/.gitignore:9`. The file was never linked, so nothing changes
+    on either profile.
 - [x] [P3] nvim: small cleanups
   - `lazy.lua`: the second `LazyVim/LazyVim` spec repeats `defaults.version = false`.
   - `init.lua`: warns on every start if `osv` is missing; require it inside
