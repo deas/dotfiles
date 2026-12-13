@@ -36,19 +36,6 @@ local groups_to_update = {
   "LineNr",
   "CursorLineNr",
   "NormalNC",
-  "TelescopeBorder",
-  "TelescopePromptBorder",
-
-  -- transparent background for neotree
-  "NeoTreeNormal",
-  "NeoTreeNormalNC",
-  "NeoTreeVertSplit",
-  "NeoTreeWinSeparator",
-  "NeoTreeEndOfBuffer",
-
-  -- transparent background for nvim-tree
-  "NvimTreeNormal",
-  "NvimTreeVertSplit",
 }
 
 -- Make existing groups transparent
@@ -58,10 +45,6 @@ end
 
 -- Create additional transparent highlights
 vim.api.nvim_set_hl(0, "WhichKeyFloat", { bg = "none" })
-vim.api.nvim_set_hl(0, "TelescopeNormal", { bg = "none" })
-vim.api.nvim_set_hl(0, "TelescopePromptTitle", { bg = "none" })
-
-vim.api.nvim_set_hl(0, "NvimTreeEndOfBuffer", { bg = "none" })
 
 vim.api.nvim_set_hl(0, "NotifyINFOBody", { bg = "none" })
 vim.api.nvim_set_hl(0, "NotifyERRORBody", { bg = "none" })
