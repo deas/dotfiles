@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# nvim-open FILE[:LINE] — open FILE at LINE in the nvim that owns this
+# :terminal ($NVIM), in the window used before the terminal, so an agent
+# running there can show you a file. Outside nvim, starts a new nvim instead.
+set -euo pipefail
+
+if [ $# -ne 1 ] || [ -z "$1" ]; then
+  echo "usage: nvim-open FILE[:LINE]" >&2
+  exit 2
+fi
+
+target=$1
+line=1
+# A trailing :N is a line number, unless FILE:N itself exists.
+if [[ $target =~ ^(.+):([0-9]+)$ ]] && [ ! -e "$target" ]; then
+  target=${BASH_REMATCH[1]}
+  line=${BASH_REMATCH[2]}
+fi
+
+if [ -z "${NVIM:-}" ]; then
+  exec nvim "+$line" "$target"
+fi
+
+# The parent nvim has its own cwd; hand it an absolute path.
+path=$(realpath -m -- "$target")
+# Escape for a Vim single-quoted string: ' becomes ''.
+quoted=${path//\'/\'\'}
+nvim --server "$NVIM" --remote-expr \
+  "execute('silent! wincmd p | drop +$line ' . fnameescape('$quoted'))" >/dev/null

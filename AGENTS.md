@@ -6,6 +6,10 @@ This folder is a git dotfiles repository.
 
 Use tools to work with files and folders.
 
+When you run inside nvim's `:terminal` (`$NVIM` is set), show the human a file
+with `nvim-open FILE[:LINE]`: it opens in their nvim, in the window they last
+used.
+
 ## What is a dotfiles git repository?
 
 A dotfiles git repository is a Git repository used to store and manage a user's configuration files (dotfiles). Dotfiles are files and directories on Unix-like systems that start with a dot (`.`), which makes them hidden by default in directory listings. They are used to control the behavior of various applications and shells. For example, `.bashrc` for the Bash shell, `.vimrc` for the Vim editor, and `.gitconfig` for Git.
