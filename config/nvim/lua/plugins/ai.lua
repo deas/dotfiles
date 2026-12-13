@@ -1,3 +1,5 @@
+-- In-buffer AI chat. Terminal agent CLIs (claude, opencode) run through
+-- LazyVim's sidekick extra, enabled in lazyvim.json on both profiles.
 return {
   {
     "olimorris/codecompanion.nvim",
@@ -97,16 +99,5 @@ return {
       "nvim-treesitter/nvim-treesitter",
       "ravitemer/codecompanion-history.nvim",
     },
-  },
-  {
-    "Davidyz/VectorCode",
-    version = "*", -- optional, depending on whether you're on nightly or release
-    build = "uv tool install --upgrade vectorcode --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match", -- pipx upgrade fails when it is not installed already
-    -- uv tool install vectorcode --index https://download.pytorch.org/whl/cpu
-    -- build = "uv tool upgrade vectorcode", -- This helps keeping the CLI up-to-date
-    -- PIP_INDEX_URL="https://download.pytorch.org/whl/cpu" PIP_EXTRA_INDEX_URL="https://pypi.org/simple" pipx install vectorcode
-    -- build = "pipx upgrade vectorcode", -- optional but recommended. This keeps your CLI up-to-date.
-    dependencies = { "nvim-lua/plenary.nvim" },
-    enabled = false,
   },
 }
