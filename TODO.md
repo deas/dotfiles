@@ -35,6 +35,14 @@ that same `*.md` rule and is never linked.
     sidekick after the LSP had attached; not verified.
   - **Observable check:** interactive nvim on `node`, open a file, run
     `:checkhealth sidekick` — no `ERROR`. If it persists, find the cause.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, interactive nvim in tmux,
+    `justfile` open: `:checkhealth sidekick` has no ERROR. "Copilot LSP
+    `copilot` is enabled" and "Sidekick is handling Copilot LSP status
+    notifications for client: 1"; client 1 is `copilot`. 9 WARNINGs, all
+    AI CLI tools not installed. So the old error was a headless artifact, as
+    suspected. `just nvim-check` (headless) still lists `sidekick: ERROR No
+    Copilot LSP server is enabled`: the same artifact, as headless never
+    enables the copilot server. No config change.
 
 ## Backlog
 
