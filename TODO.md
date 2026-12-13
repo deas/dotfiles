@@ -28,6 +28,12 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: let agents in `:terminal` open files in the parent nvim @claude
+  - `$NVIM` is set inside `:terminal`; a one-line `nvim-open file:line` wrapper
+    around `nvim --server "$NVIM" --remote` plus a sentence in AGENTS.md.
+  - **Observable check:** from a `:terminal`, `nvim-open README.md:10` opens it at
+    line 10 in the parent instance.
+
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -192,11 +198,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: let agents in `:terminal` open files in the parent nvim
-  - `$NVIM` is set inside `:terminal`; a one-line `nvim-open file:line` wrapper
-    around `nvim --server "$NVIM" --remote` plus a sentence in AGENTS.md.
-  - **Observable check:** from a `:terminal`, `nvim-open README.md:10` opens it at
-    line 10 in the parent instance.
 - [ ] [P3] nvim: small cleanups
   - `lazy.lua`: the second `LazyVim/LazyVim` spec repeats `defaults.version = false`.
   - `init.lua`: warns on every start if `osv` is missing; require it inside
