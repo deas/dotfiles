@@ -28,25 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] nvim: no mechanical check an agent can run after touching `config/nvim` @claude
-  - Replace the dead codecompanion `Makefile` with a `just nvim-check`: headless
-    start that fails on any error in `:messages`, plus a filtered
-    `:checkhealth` dump. (Note: mason-lspconfig skips `ensure_installed` when
-    headless, so missing servers only show up interactively.)
-  - **Observable check:** `just nvim-check` exits 0 on a clean tree, and exits
-    non-zero after deliberately introducing a `require("nope")` in a plugin spec.
-  - Done as `just nvim-check` (depends on `rcm-sync`) running
-    `misc/nvim-check.lua` (rcm-excluded) via `--cmd`. It fires `VeryLazy`,
-    which headless never gets, and reads errors from lazy's spec notifs and
-    snacks' notifier history as well as `:messages`: LazyVim replays early
-    notifications through snacks, past any `vim.notify` wrapper.
-  - Seen on `node` (h0, `sl0p`), 2026-12-13: clean tree exits 0 in ~10s,
-    listing 8 `:checkhealth` ERRORs that are headless artifacts or the
-    sidekick item; `require("nope")` in `lua/plugins/zz-nope.lua` exits 1
-    (`Failed to load plugins.zz-nope`); a `VeryLazy` plugin whose `config`
-    errors exits 1 (`Failed to run config for zz-boom`). Not yet run on
-    `desktop`, which adds `tag-desktop/config/nvim`.
-
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -309,6 +290,25 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] nvim: no mechanical check an agent can run after touching `config/nvim`
+  - Replace the dead codecompanion `Makefile` with a `just nvim-check`: headless
+    start that fails on any error in `:messages`, plus a filtered
+    `:checkhealth` dump. (Note: mason-lspconfig skips `ensure_installed` when
+    headless, so missing servers only show up interactively.)
+  - **Observable check:** `just nvim-check` exits 0 on a clean tree, and exits
+    non-zero after deliberately introducing a `require("nope")` in a plugin spec.
+  - Done as `just nvim-check` (depends on `rcm-sync`) running
+    `misc/nvim-check.lua` (rcm-excluded) via `--cmd`. It fires `VeryLazy`,
+    which headless never gets, and reads errors from lazy's spec notifs and
+    snacks' notifier history as well as `:messages`: LazyVim replays early
+    notifications through snacks, past any `vim.notify` wrapper.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: clean tree exits 0 in ~10s,
+    listing 8 `:checkhealth` ERRORs that are headless artifacts or the
+    sidekick item; `require("nope")` in `lua/plugins/zz-nope.lua` exits 1
+    (`Failed to load plugins.zz-nope`); a `VeryLazy` plugin whose `config`
+    errors exits 1 (`Failed to run config for zz-boom`).
+  - Desktop check run by the human on a `desktop`, 2026-12-13, reported
+    passing; details not recorded here.
 - [x] [P2] nvim: the desktop theme plugin is a tracked symlink into `/home/deas`
   - `tag-desktop/config/nvim/lua/plugins/neovim.lua` →
     `/home/deas/.local/state/omarchy/current/theme/neovim.lua`. Any other login
