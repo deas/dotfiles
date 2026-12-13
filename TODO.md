@@ -28,6 +28,14 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: dead scaffolding copied from codecompanion's repo @claude
+  - `tests/`, `scripts/minimal_init.lua`,
+    `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
+    requires a `tests.helpers` that does not exist. All are linked into
+    `~/.config/nvim`. Run `just rcm-clean` after removal for the stale links.
+  - **Observable check:** `lsrc | grep nvim` no longer lists them; headless start
+    has empty `:messages`.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -185,13 +193,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: dead scaffolding copied from codecompanion's repo
-  - `tests/`, `scripts/minimal_init.lua`,
-    `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
-    requires a `tests.helpers` that does not exist. All are linked into
-    `~/.config/nvim`. Run `just rcm-clean` after removal for the stale links.
-  - **Observable check:** `lsrc | grep nvim` no longer lists them; headless start
-    has empty `:messages`.
 - [ ] [P3] nvim: `lua/plugins/random.lua` is a 500-line grab bag
   - Split by concern (`ai.lua`, `finder.lua`, `notes.lua`, `lang-extra.lua`) and
     delete the commented-out blocks (mcphub, old sidekick, old obsidian,
