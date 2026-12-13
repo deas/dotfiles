@@ -36,6 +36,21 @@ that same `*.md` rule and is never linked.
   decides where), and consider an `EXCLUDES` pattern for stray types.
   - Observable check: `lsrc` lists none of them, and `just rcm-clean` has
     removed their dangling links.
+  - Decided by the human, 2026-12-13: delete the two PDFs, the call `.vtt`
+    and `md/` (pdf-to-markdown output); track `discover-network.sh` as
+    `local/bin/discover-network.sh`; keep `fritzbox.json` (a LAN scan: the
+    repo is public) and `tailscale-policy.jsonc` out of the repo, in
+    `~/dotfiles-local/misc/network/` (untracked; `misc` is in EXCLUDES, so
+    not linked); leave the root `mise.toml` as is (it stays linked as
+    `~/.mise.toml`); no new EXCLUDES pattern. `.cloudflare/` is untracked but
+    never linked (rcm skips root dot-entries); left as is, not opened.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: after `just rcm-sync`, `lsrc`
+    lists none of the moved or deleted files, only
+    `~/.local/bin/discover-network.sh` and `~/.mise.toml` (kept); `just
+    rcm-clean` offered their 9 dangling links, removed (with the emptied
+    `~/.md/`), and now offers only the older `~/.bin/lab-kali`,
+    `~/.bin/lab-target`, `~/.gemini/settings.json`. `discover-network.sh`
+    on PATH prints its usage; nmap, jq, xq present; no scan run.
 
 ## Backlog
 
