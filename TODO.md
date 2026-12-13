@@ -33,6 +33,16 @@ that same `*.md` rule and is never linked.
     instructions as the CLI agents.
   - **Observable check:** a new codecompanion chat in this repo shows
     `AGENTS.md` among its loaded rules.
+  - Needs no config change: `ai.lua` autoloads `{ "conventions", "default" }`,
+    and codecompanion's built-in `default` group (config.lua, aa3b23e0)
+    already lists `AGENTS.md`, `AGENT.md`, `CLAUDE.md`, `CLAUDE.local.md`,
+    `~/.claude/CLAUDE.md`, `.github/copilot-instructions.md` and others. The
+    `conventions` group stays: `CONVENTIONS.md` exists in `~/projects/autoweb`
+    and `~/projects/contentreich-incubator/cljw0mb`.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: `:CodeCompanionChat` in nvim in
+    tmux, cwd this repo, lists rules `.github/copilot-instructions.md`,
+    `AGENTS.md`, `CLAUDE.md`, `~/.claude/CLAUDE.md`. No prompt sent.
+    Untagged and unchanged, so `node` is enough.
 
 ## Backlog
 
