@@ -27,7 +27,28 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] agents: adopt the d34s "Tests" rules for the scripts with bats
+  suites (`local/bin/lane`, `lane-claude-hook` and `tests/*.bats`) as a
+  delta in AGENTS.md › Todo Processing. Why: d34s
+  `docs/ai-written-unit-tests.md`. This repo's loop does not defer to the
+  d34s loop, so it has to state the rules itself. Config is out of scope,
+  because step 4's observable check already covers it. @claude
+  - Observable check: the AGENTS.md diff adds a "Tests" block under Rules,
+    scoped to scripts that have a bats suite. TODO.md's "there is no test
+    suite here" line is corrected. `just test` stays green with no test
+    file touched. Profile: n/a (docs only; `*.md` is rcm-excluded).
+
 ## Backlog
+
+- [ ] [P3] lane: apply the Tests rules to the next few lane changes and
+  report how they went. Each new bats test is shown failing with the fix
+  reverted, and no existing assertion is loosened. Blocked on the item
+  above.
+  - Observable check: each of those proposals carries the red run (fix
+    reverted) and the green run, plus a list of any test changes with
+    reasons.
+  - No mutation tooling. At this size, reverting the fix covers the same
+    ground. Propose more only if this item turns up weak tests.
 
 - [ ] [P2] gws: re-authenticate on h0 through a Personal-mode OAuth project
   (README-gws.md "One-time setup — browser side"). The current credential
