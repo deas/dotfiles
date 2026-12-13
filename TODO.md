@@ -28,6 +28,15 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] rcm: untracked files at the repo root get linked into `$HOME` as @claude
+  dotfiles. On `node` (h0) `lsrc` lists `~/.fritzbox.json`,
+  `~/.46552_Steffan_BlowerDoor.pdf`, `~/.BC600_report.pdf`,
+  `~/.discover-network.sh`, `~/.tailscale-policy.jsonc`, `~/.mise.toml` and
+  more, from files left in the checkout. Move them out of the repo (a human
+  decides where), and consider an `EXCLUDES` pattern for stray types.
+  - Observable check: `lsrc` lists none of them, and `just rcm-clean` has
+    removed their dangling links.
+
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -198,15 +207,6 @@ that same `*.md` rule and is never linked.
   - Observable check, on `node` → `desktop`:
     `echo 'return hl.get_active_window().class' | hyprctl-remote <verb>` prints the class, and `journalctl -t hyprctl-gate`
     logs the request.
-- [ ] [P3] rcm: untracked files at the repo root get linked into `$HOME` as
-  dotfiles. On `node` (h0) `lsrc` lists `~/.fritzbox.json`,
-  `~/.46552_Steffan_BlowerDoor.pdf`, `~/.BC600_report.pdf`,
-  `~/.discover-network.sh`, `~/.tailscale-policy.jsonc`, `~/.mise.toml` and
-  more, from files left in the checkout. Move them out of the repo (a human
-  decides where), and consider an `EXCLUDES` pattern for stray types.
-  - Observable check: `lsrc` lists none of them, and `just rcm-clean` has
-    removed their dangling links.
-
 ## Done
 
 - [x] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
