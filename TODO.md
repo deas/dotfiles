@@ -41,12 +41,13 @@ that same `*.md` rule and is never linked.
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
-  report how they went. Each new bats test is shown failing with the fix
-  reverted, and no existing assertion is loosened. Blocked on the item
-  above.
-  - Observable check: each of those proposals carries the red run (fix
-    reverted) and the green run, plus a list of any test changes with
-    reasons.
+  report how they went. For a fix or a feature, each new bats test is shown
+  failing with the fix reverted. No existing assertion is loosened unless
+  the item changes intended behaviour. Blocked on the item above.
+  - Observable check: each of those proposals for a fix or feature carries
+    the red run (fix reverted) and the green run. Every proposal lists any
+    change to an existing test with its reason, and labels any
+    characterization test.
   - No mutation tooling. At this size, reverting the fix covers the same
     ground. Propose more only if this item turns up weak tests.
 
