@@ -24,6 +24,25 @@ git-sync:
 rcm-sync:
   cd "$HOME" && env RCRC="{{repo}}/rcrc" rcup -v
 
+# Fails on any startup error (failed spec, E-error, ERROR notify, including
+# plugins loaded on VeryLazy); :checkhealth ERRORs are listed but only
+# inform, as headless has no terminal graphics or UI. Syncs rcm first, so a
+# new file under config/nvim is linked before it is checked. Headless
+# mason-lspconfig skips ensure_installed: a missing server only shows up
+# interactively. The probe is misc/nvim-check.lua.
+# Headless start of the linked nvim config; exits non-zero on a startup error
+nvim-check: rcm-sync
+  #!/usr/bin/env bash
+  set -uo pipefail
+  err=$(mktemp); trap 'rm -f "$err"' EXIT
+  cd "$HOME" && timeout 300 nvim --headless --cmd "luafile {{repo}}/misc/nvim-check.lua" 2>"$err"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "== nvim stderr"; tr '\r' '\n' <"$err" | grep -v '^checkhealth:' | tail -n 40
+    [ "$rc" -eq 124 ] && echo "nvim-check: FAIL (timed out after 300s)"
+  fi
+  exit "$rc"
+
 # Remove dotfile symlinks left dangling by a source that moved or went away.
 # Split out of rcm-sync because it prompts. Sweeps $HOME, so read each one.
 rcm-clean:
