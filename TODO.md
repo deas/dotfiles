@@ -35,6 +35,17 @@ that same `*.md` rule and is never linked.
     headless, so missing servers only show up interactively.)
   - **Observable check:** `just nvim-check` exits 0 on a clean tree, and exits
     non-zero after deliberately introducing a `require("nope")` in a plugin spec.
+  - Done as `just nvim-check` (depends on `rcm-sync`) running
+    `misc/nvim-check.lua` (rcm-excluded) via `--cmd`. It fires `VeryLazy`,
+    which headless never gets, and reads errors from lazy's spec notifs and
+    snacks' notifier history as well as `:messages`: LazyVim replays early
+    notifications through snacks, past any `vim.notify` wrapper.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: clean tree exits 0 in ~10s,
+    listing 8 `:checkhealth` ERRORs that are headless artifacts or the
+    sidekick item; `require("nope")` in `lua/plugins/zz-nope.lua` exits 1
+    (`Failed to load plugins.zz-nope`); a `VeryLazy` plugin whose `config`
+    errors exits 1 (`Failed to run config for zz-boom`). Not yet run on
+    `desktop`, which adds `tag-desktop/config/nvim`.
 
 ## Backlog
 
@@ -221,7 +232,7 @@ that same `*.md` rule and is never linked.
   - **Observable check:** `:source` the file twice, `:autocmd TermOpen` lists the
     callback once, under the named group.
 - [ ] [P3] nvim: dead scaffolding copied from codecompanion's repo
-  - `config/nvim/Makefile`, `tests/`, `scripts/minimal_init.lua`,
+  - `tests/`, `scripts/minimal_init.lua`,
     `lua/plugins/example.lua`, `lua/sandbox.lua`. `tests/test_cmds.lua`
     requires a `tests.helpers` that does not exist. All are linked into
     `~/.config/nvim`. Run `just rcm-clean` after removal for the stale links.
