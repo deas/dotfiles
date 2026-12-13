@@ -33,6 +33,12 @@ that same `*.md` rule and is never linked.
     re-registers on every re-source. Use `nvim_create_augroup(…, { clear = true })`.
   - **Observable check:** `:source` the file twice, `:autocmd TermOpen` lists the
     callback once, under the named group.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13: sourcing the file twice in
+    `nvim --clean` gave 2 `TermOpen term://*` autocmds, both `group=nil`,
+    before the fix; after it, 1, under `user_native_term`. In the full config
+    a `:terminal` gets its buffer-local `<C-h>`, `<C-k>`, `<Esc><Esc>` maps;
+    `just nvim-check` ok. Untagged, but the file has no profile-specific
+    input, so `node` is enough.
 
 ## Backlog
 
