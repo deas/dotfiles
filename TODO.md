@@ -28,29 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] nvim: the desktop theme plugin is a tracked symlink into `/home/deas` @claude
-  - `tag-desktop/config/nvim/lua/plugins/neovim.lua` →
-    `/home/deas/.local/state/omarchy/current/theme/neovim.lua`. Any other login
-    carrying the `desktop` tag gets a link it cannot read (observed
-    2026-10-24 as `sl0p`: `Permission denied`).
-  - Either move it to `tag-user-deas-desktop/` or have provisioning create it
-    relative to `$HOME` instead of tracking an absolute target.
-  - The hot-reload plugin `require`s `plugins.theme`, so the file must be
-    `theme.lua`; the rename to `neovim.lua` in `58347e8` broke hot-reload.
-  - **Observable check:** `readlink ~/.config/nvim/lua/plugins/theme.lua`
-    resolves under the current user's `$HOME` on a desktop, nvim starts with
-    the omarchy theme's colorscheme, and switching the omarchy theme still
-    hot-reloads nvim.
-  - Done as `tag-desktop/config/nvim/lua/plugins/theme.lua`, which `dofile`s
-    the theme from `$HOME`, plus an `fs_poll` on that theme file in
-    `omarchy-theme-hotreload.lua`: lazy's change detection only stats
-    `lua/plugins`, which no longer changes on a theme switch.
-  - Seen on `node` (h0, `sl0p`), 2026-12-13, headless nvim with a scratch
-    `$HOME` holding a fake omarchy state dir: starts with the theme's
-    colorscheme; flipping `current` to another theme switches it within 3s
-    with no manual event; no theme file starts on LazyVim's default; `:messages`
-    empty. The real desktop check is still open.
-
 ## Backlog
 
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
@@ -320,6 +297,30 @@ that same `*.md` rule and is never linked.
 
 ## Done
 
+- [x] [P2] nvim: the desktop theme plugin is a tracked symlink into `/home/deas`
+  - `tag-desktop/config/nvim/lua/plugins/neovim.lua` →
+    `/home/deas/.local/state/omarchy/current/theme/neovim.lua`. Any other login
+    carrying the `desktop` tag gets a link it cannot read (observed
+    2026-10-24 as `sl0p`: `Permission denied`).
+  - Either move it to `tag-user-deas-desktop/` or have provisioning create it
+    relative to `$HOME` instead of tracking an absolute target.
+  - The hot-reload plugin `require`s `plugins.theme`, so the file must be
+    `theme.lua`; the rename to `neovim.lua` in `58347e8` broke hot-reload.
+  - **Observable check:** `readlink ~/.config/nvim/lua/plugins/theme.lua`
+    resolves under the current user's `$HOME` on a desktop, nvim starts with
+    the omarchy theme's colorscheme, and switching the omarchy theme still
+    hot-reloads nvim.
+  - Done as `tag-desktop/config/nvim/lua/plugins/theme.lua`, which `dofile`s
+    the theme from `$HOME`, plus an `fs_poll` on that theme file in
+    `omarchy-theme-hotreload.lua`: lazy's change detection only stats
+    `lua/plugins`, which no longer changes on a theme switch.
+  - Seen on `node` (h0, `sl0p`), 2026-12-13, headless nvim with a scratch
+    `$HOME` holding a fake omarchy state dir: starts with the theme's
+    colorscheme; flipping `current` to another theme switches it within 3s
+    with no manual event; no theme file starts on LazyVim's default; `:messages`
+    empty.
+  - Desktop check run by the human on a `desktop`, 2026-12-13, reported
+    passing; details not recorded here.
 - [x] [P2] agents: adopt the d34s "Tests" rules for the scripts with bats
   suites (`local/bin/lane`, `lane-claude-hook` and `tests/*.bats`) as a
   delta in AGENTS.md › Todo Processing. Why: d34s
