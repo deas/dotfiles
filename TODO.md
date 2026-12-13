@@ -28,6 +28,17 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P3] nvim: small cleanups @claude
+  - `lazy.lua`: the second `LazyVim/LazyVim` spec repeats `defaults.version = false`.
+  - `init.lua`: warns on every start if `osv` is missing; require it inside
+    `osv_launch()` instead.
+  - codecompanion `log_level = "TRACE"`.
+  - `epwalsh/obsidian.nvim` is unmaintained → `obsidian-nvim/obsidian.nvim`.
+  - `plugin/after/transparency.lua` lists Telescope/NeoTree/nvim-tree groups
+    this config does not use.
+  - **Observable check:** headless start clean; obsidian `:checkhealth` clean on a
+    machine that has a vault.
+
 ## Backlog
 
 - [ ] [P3] rcm: `just rcm-clean` misses dangling links below depth 3
@@ -192,16 +203,6 @@ that same `*.md` rule and is never linked.
     refused while a push to the fork succeeds; a PR opened from the fork runs
     its checks without secrets.
 
-- [ ] [P3] nvim: small cleanups
-  - `lazy.lua`: the second `LazyVim/LazyVim` spec repeats `defaults.version = false`.
-  - `init.lua`: warns on every start if `osv` is missing; require it inside
-    `osv_launch()` instead.
-  - codecompanion `log_level = "TRACE"`.
-  - `epwalsh/obsidian.nvim` is unmaintained → `obsidian-nvim/obsidian.nvim`.
-  - `plugin/after/transparency.lua` lists Telescope/NeoTree/nvim-tree groups
-    this config does not use.
-  - **Observable check:** headless start clean; obsidian `:checkhealth` clean on a
-    machine that has a vault.
 - [ ] [P3] nvim: `lazy-lock.json` is gitignored while `checker` auto-updates
   - Every machine drifts to whatever was HEAD at its last update.
   - **2026-10-24: the human decided not to commit the lockfile.** Do not pick
