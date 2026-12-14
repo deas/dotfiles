@@ -198,6 +198,24 @@ that same `*.md` rule and is never linked.
   - Observable check, on `node` → `desktop`:
     `echo 'return hl.get_active_window().class' | hyprctl-remote <verb>` prints the class, and `journalctl -t hyprctl-gate`
     logs the request.
+- [ ] [P3] asm: add the `archify` diagram skill (github.com/tt-a1i/archify)
+  as a pinned fragment, `tag-user-sl0p/config/asm/skills.d/archify.yml`,
+  source `github:tt-a1i/archify#v3.3.5:archify`. Not upstream's
+  `npx skills@latest add … --global` install, which bypasses asm. Leave out
+  the `archify-pr` companion until the core skill has proved useful.
+  - Change its defaults: put `[archify explainer: on-demand]` in the global
+    agent rules (its default `offer` mode suggests pages in complex answers
+    unasked), set `ARCHIFY_UPDATE_CHECK_DISABLED=1` (each `finalize` fetches
+    `archify.si/skill-updates/archify/stable.json`), and add `.archify/` to
+    the global gitignore (each request writes a folder in the working dir).
+  - `finalize` won't pass without a browser (`ARCHIFY_CHROME`), so list
+    only the providers and machines that have Chromium. Check how it overlaps
+    `show-me`, `dataviz` and `graphify`.
+  - Observable check, on `desktop` and on `node` (`sl0p`): after
+    `just provision`, `node <skill>/bin/archify.mjs doctor` passes. Then
+    `finalize` turns a small workflow diagram into HTML, exits 0, and makes
+    no request to archify.si. `git status` in that project shows no
+    `.archify/`. A complex question gets no unasked page offer.
 ## Done
 
 - [x] [P3] rcm: untracked files at the repo root get linked into `$HOME` as
