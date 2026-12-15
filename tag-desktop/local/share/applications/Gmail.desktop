@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=Gmail
+Exec=gmail-mailto %u
+Terminal=false
+Type=Application
+Icon=mail-client
+StartupNotify=true
+MimeType=x-scheme-handler/mailto

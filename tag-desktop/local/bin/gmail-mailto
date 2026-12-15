@@ -1,0 +1,12 @@
+#!/bin/bash
+# mailto: handler for Gmail — the counterpart of omarchy-webapp-handler-hey.
+# Gmail takes the whole mailto: URL (to, cc, subject, body) URL-encoded.
+
+url="$1"
+web_url="https://mail.google.com/"
+
+if [[ $url =~ ^mailto: ]]; then
+  web_url="https://mail.google.com/mail/?extsrc=mailto&url=$(jq -rn --arg u "$url" '$u|@uri')"
+fi
+
+exec omarchy-launch-webapp "$web_url"
