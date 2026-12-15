@@ -94,6 +94,9 @@ claude_code:
     ask: []
     deny:
       - Bash(rm -rf /*)
+  # No Co-Authored-By trailer and no PR footer. Seeded: a seat that sets its
+  # own attribution keeps it.
+  attribution: {commit: "", pr: ""}
 
   # Which declared servers (top-level `mcp_servers`) to wire. A seat's
   # fragment REPLACES this list. playwright is declared but not selected by
