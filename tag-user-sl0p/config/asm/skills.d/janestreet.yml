@@ -1,0 +1,13 @@
+# Jane Street's agent skills (github.com/janestreet/agent_skills, MIT) for this
+# seat, as a FRAGMENT of ~/.config/asm/skills.yml, installed by `just provision`.
+# A fragment, not a tag-user-sl0p copy of skills.yml: rcm resolves a collision
+# per file, so a copy would shadow tag-node's whole set for this seat.
+#
+# Upstream ships plain skill folders, no Claude Code plugin or marketplace, so
+# asm serves every provider here, claude included. Upstream carries no tags:
+# pinned to a reviewed commit rather than tracking master, since a third-party
+# prompt should change only when the ref here is bumped.
+skills:
+  - name: socratic-tutor
+    source: "github:janestreet/agent_skills#45a7e47ad18b692e0df94df5619bc38b482f3d51:socratic-tutor"
+    providers: [claude, opencode, pi]
