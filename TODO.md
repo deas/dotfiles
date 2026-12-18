@@ -624,11 +624,11 @@ that same `*.md` rule and is never linked.
     empty.
   - Desktop check run by the human on a `desktop`, 2026-12-13, reported
     passing; details not recorded here.
-- [x] [P2] agents: adopt the d34s "Tests" rules for the scripts with bats
+- [x] [P2] agents: adopt the "Tests" rules for the scripts with bats
   suites (`local/bin/lane`, `lane-claude-hook` and `tests/*.bats`) as a
-  delta in AGENTS.md › Todo Processing. Why: d34s
-  `docs/ai-written-unit-tests.md`. This repo's loop does not defer to the
-  d34s loop, so it has to state the rules itself. Config is out of scope,
+  delta in AGENTS.md › Todo Processing. Why: agent-written tests tend to
+  assert what the code does, and a weakened test hides from a pass count.
+  This repo's loop states its rules itself. Config is out of scope,
   because step 4's observable check already covers it.
   - Observable check: the AGENTS.md diff adds a "Tests" block under Rules,
     scoped to scripts that have a bats suite. TODO.md's "there is no test
@@ -1087,7 +1087,7 @@ that same `*.md` rule and is never linked.
     runs.
 
 - [x] [P2] lane: `lane prune` clears Lanes no session will remove (follows
-  the d34s Lanes plan) (commit `6b48bc4`)
+  the Lanes plan) (commit `6b48bc4`)
   - Claude Code runs its remove hook only when an interactive session exits,
     so Lanes of `claude -p` runs and subagents stay. `lane prune [-n]
     [--min-age <minutes>] [<repo>]` runs `lane rm` on each Lane that is
@@ -1096,30 +1096,30 @@ that same `*.md` rule and is never linked.
     `--min-age` (60) minutes, and says why each Lane stays.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes,
     including the seven prune tests; after a headless `claude -p --worktree
-    x` in d34s and an hour, `lane prune` removes `d34s/x`, and `lane prune
+    x` in a repo and an hour, `lane prune` removes `<repo>/x`, and `lane prune
     -n` before then keeps it for its recent change.
   - Observed on `node` (`sl0p`) 2026-12-08: a headless `claude -p --worktree
-    prunecheck` in d34s left its Lane; `lane prune -n` kept it ("a file
+    prunecheck` in a repo left its Lane; `lane prune -n` kept it ("a file
     changed in the last 60 minutes"); `lane prune --min-age 0` removed the
     Lane and its branch. The hour itself was not waited out.
-- [x] [P2] lane: `lane new` / `lane rm`, the tracer bullet of the d34s Lanes
+- [x] [P2] lane: `lane new` / `lane rm`, the tracer bullet of the Lanes
   plan (ticket 02) (commit `f1449f5`)
   - A Lane is a worktree under `~/projects/.agents/worktrees/<repo>/<lane>` on
     `feature-<lane>`, created from the main branch; the repo's `lane-setup` /
     `lane-teardown` (just, make or mise) run on create and remove.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
-    suite; `lane new d34s smoke` prints a path under the Lane root and
-    `git -C ~/projects/d34s worktree list` shows it on `feature-smoke`;
-    `lane rm d34s smoke` leaves neither the directory nor the branch;
+    suite; `lane new <repo> smoke` prints a path under the Lane root and
+    `git -C ~/projects/<repo> worktree list` shows it on `feature-smoke`;
+    `lane rm <repo> smoke` leaves neither the directory nor the branch;
     `git check-ignore` reports a file under `.agents/worktrees/` as ignored.
-- [x] [P2] lane: copy `.worktreeinclude` files into a new Lane (d34s Lanes
+- [x] [P2] lane: copy `.worktreeinclude` files into a new Lane (Lanes
   plan, ticket 03) (commit `fbd9f40`)
   - Gitignored, untracked files in the Main checkout that match the Lane's
     `.worktreeinclude` (else the Main checkout's) are copied as plain files,
     symlinks resolved, before `lane-setup` runs.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
     suite, including the four `.worktreeinclude` tests.
-- [x] [P2] lane: runtime isolation (d34s Lanes plan, ticket 04) (commit `2cc9998`)
+- [x] [P2] lane: runtime isolation (Lanes plan, ticket 04) (commit `2cc9998`)
   - `lane project` names the compose project `<repo>-<lane>` (Main checkout:
     `<repo>`) from the path at each call; `lane compose` passes it as `-p`;
     `lane rm` removes the project's containers, volumes and networks.
@@ -1127,14 +1127,14 @@ that same `*.md` rule and is never linked.
     suite, whose docker tests run two fixture Lanes side by side on
     different ports; afterwards `docker ps -a`, `docker volume ls` and
     `docker network ls` show nothing named `lanebats`.
-- [x] [P2] lane: `lane ls` and safe removal (d34s Lanes plan, ticket 05)
+- [x] [P2] lane: `lane ls` and safe removal (Lanes plan, ticket 05)
   (commit `f9b36fa`)
   - `lane ls [<repo>]` lists each Lane's repo, lane, branch and whether it is
     clean, merged (into main or origin's main) and pushed. `lane rm` keeps an
     unmerged Lane and says whether its commits are pushed or not.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
     suite; `lane ls` shows a table, or "no Lanes" when there are none.
-- [x] [P2] lane: one running Lane on a fixed-port repo (d34s Lanes plan,
+- [x] [P2] lane: one running Lane on a fixed-port repo (Lanes plan,
   ticket 06) (commit `fe270c1`)
   - Before `up`, `start`, `restart` or `run`, `lane compose` reads the fixed
     host ports and container names from the compose config and refuses while
@@ -1142,7 +1142,7 @@ that same `*.md` rule and is never linked.
     checkout. Running containers are the lock; needs jq.
   - **Observable check (`node`, `sl0p` on h0):** `just test` passes the bats
     suite, including the four fixed-port tests.
-- [x] [P2] lane: Claude Code hook adapter (d34s Lanes plan, ticket 07)
+- [x] [P2] lane: Claude Code hook adapter (Lanes plan, ticket 07)
   (commit `8007dc8`)
   - `lane-claude-hook create|remove` are Claude Code's `WorktreeCreate` and
     `WorktreeRemove` hooks over `lane new` and `lane rm`: a `--worktree`
@@ -1155,7 +1155,7 @@ that same `*.md` rule and is never linked.
     whose cwd is under `~/projects/.agents/worktrees/<repo>/`, and `lane ls`
     lists it.
 
-- [x] [P2] lane: a repo's own base branch, and a faster copy (d34s Lanes plan,
+- [x] [P2] lane: a repo's own base branch, and a faster copy (Lanes plan,
   ticket 08) (commit `5b3d642`)
   - A committed `.lane` (git-config syntax, `[lane] base = dev`) names the
     branch Lanes are cut from and merged into, for repos on feature-* → dev →
@@ -1165,7 +1165,7 @@ that same `*.md` rule and is never linked.
     ein-bild-wordpress x` cuts `feature-x` from `dev` and copies its ~15k
     WordPress files in about a second.
 
-- [x] [P2] lane: copy what contentreich's tree holds (d34s Lanes plan,
+- [x] [P2] lane: copy what contentreich's tree holds (Lanes plan,
   ticket 09) (commit `71a1b88`)
   - Its `wordpress/wp-content/db.php` points at a container path, and some
     untracked directories are git repos of their own, which git lists as one
@@ -1176,7 +1176,7 @@ that same `*.md` rule and is never linked.
     copies its tree and `readlink` on the Lane's `wordpress/wp-content/db.php`
     shows the container path.
 
-- [x] [P2] lane: find a make `lane-setup` without running anything (d34s Lanes
+- [x] [P2] lane: find a make `lane-setup` without running anything (Lanes
   plan, ticket 10) (commit `01a585e`)
   - `make -n <target>` still runs recipe lines that mention `$(MAKE)`, so
     sovera1gn's recursive `lane-setup` failed the dry run and `lane new`
@@ -1185,7 +1185,7 @@ that same `*.md` rule and is never linked.
     sovera1gn's `.lane` is on `dev`, `lane new sovera1gn-n0des x` prints
     `make lane-setup` and ends with "Lane ready".
 
-- [x] [P2] lane: Worktrunk (`wt`) drives the same Lanes (follows the d34s
+- [x] [P2] lane: Worktrunk (`wt`) drives the same Lanes (follows the
   Lanes plan) (commit `5da3d42`)
   - `config/worktrunk/config.toml` puts `wt` worktrees at the Lane path
     (`feature-x` → `~/projects/.agents/worktrees/<repo>/x`) and calls

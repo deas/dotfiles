@@ -5,6 +5,20 @@ a domain of their own; general dotfiles/rcm vocabulary lives in `AGENTS.md`.
 
 ## Language
 
+### Lanes (`lane`)
+
+**Lane**:
+One agent's isolated place to work on one branch of one repo: its own
+working copy and its own names for whatever it runs. Two Lanes never share
+a branch, a working copy or a running service, and a Lane never merges into
+the main branch itself. See [`docs/lanes.md`](./docs/lanes.md).
+
+**Main checkout**:
+The one working copy of a repo that belongs to the human. An agent works in
+it only while it is the only agent on that repo; any further agent gets a
+Lane.
+_Avoid_: primary worktree, home checkout
+
 ### Transcripts (`vtt2md`)
 
 **Transcript**:
