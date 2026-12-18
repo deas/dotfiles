@@ -78,6 +78,14 @@ tracker. Installed tooling that can reach a tracker (e.g. the Trello skill) is
 not a reason to file dotfiles work there. Items move between three sections:
 `Backlog`, `In progress`, `Done`.
 
+An item larger than one change gets a Plan under `docs/plans/<slug>/`:
+`spec.md` plus one Ticket per file in `issues/`, as
+[`docs/agents/issue-tracker.md`](./docs/agents/issue-tracker.md) describes.
+Claiming the item claims its Plan; once every Ticket is `done` or `wontfix`,
+propose the item (step 5). Plans here hold markdown only:
+`rcrc` excludes `*.md`, but rcm would link any other file under `docs/` into
+`$HOME` as `~/.docs/…`.
+
 Agents work **propose-only**: an agent may pick up and fully prepare a todo, but
 a human reviews and approves before it is marked done. The loop:
 
@@ -94,7 +102,10 @@ a human reviews and approves before it is marked done. The loop:
    then exercise the tool — e.g. for nvim, `just nvim-check`, which exits
    non-zero on any startup error; the `:checkhealth` ERRORs it lists only
    inform, so read the ones for the touched plugin — and confirm `git status`
-   shows no tracked file dirtied beyond the intended change.
+   shows no tracked file dirtied beyond the intended change. Where a bats
+   suite covers the change (`just test`), the bar is **no new failures against
+   the HEAD baseline** (`git stash`, re-run, `stash pop`), not a green
+   aggregate.
    - **Name the profile you checked on.** Untagged config reaches both `desktop`
      and `node`; a check run on one says nothing about the other.
 5. **Propose**: present the diff and what you actually observed — the command
@@ -114,10 +125,13 @@ Rules:
   blocker.
 - If an item's observable check could not be run, say which one and leave the
   item open. A change that has not been looked at is not done.
+- Only a human closes an item or sets an ADR to `accepted`.
 
 Tests: for scripts with a bats suite (`local/bin/lane`, `lane-claude-hook`,
 `tests/*.bats`, run by `just test`; there is no CI). Config has no tests, and
-the observable check above covers it. Why: d34s `docs/ai-written-unit-tests.md`.
+the observable check above covers it. Why: an agent that weakens a test lowers
+the failure count, so the baseline check in step 4 cannot see it; only the
+human reading the diff can.
 
 - Never edit, skip, loosen or delete an existing test to make a change pass.
   When the item itself changes intended behaviour, change the tests that pin
@@ -125,9 +139,26 @@ the observable check above covers it. Why: d34s `docs/ai-written-unit-tests.md`.
 - If a test and the intended behaviour disagree, stop and say so in the
   proposal. Which one is wrong is the human's call.
 - Take expected values from the item, the spec or the bug report. Never take
-  them from running or reading the script under test. The exception is a
+  them from running or reading the script under test: a test written from the
+  code asserts what the code does, bugs included. The exception is a
   characterization test, which pins current behaviour on purpose before a
   refactor or rewrite. Write one only when the item asks for it, and label it
   as one in the test and in the proposal.
 - For a fix or a feature, the new test must fail before the change that makes
-  it pass. Show that run, with the fix reverted.
+  it pass. Show that run, with the fix reverted. Where the script is already
+  right, the test cannot fail against it: show it failing against a mutant
+  (a copy of the script with one deliberate fault) and name the fault.
+- Format only the tests you wrote or changed. Reformatting a whole file
+  rewraps existing tests unasked, and the diff then shows them as edited.
+
+## Agent skills
+
+### Issue tracker
+
+Plans and their Tickets live in `docs/plans/<slug>/` (spec + `issues/NN-*.md`);
+the Backlog is `TODO.md`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles, written as the ticket's `Status:` line. See
+`docs/agents/triage-labels.md`.
