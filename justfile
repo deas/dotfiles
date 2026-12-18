@@ -327,6 +327,110 @@ nix-update:
   nix flake update --flake "path:{{repo}}/config/nix/env"
   @just nix-sync
 
+# --- Central Copy: Shared Scripts for every account of a machine -----------
+# CONTEXT.md "Central scripts", docs/adr/0001. One maintainer account keeps a
+# clone in central_src and links the allowlisted Scripts (misc/shared-scripts)
+# into central_bin, which a profile.d snippet puts LAST on the PATH of every
+# non-root login shell. A Seat's own ~/.local/bin comes first, so for a Seat
+# the Central Copy is only a fallback; that is by design.
+#
+#   sudo-capable admin:  just central-setup devops
+#   the maintainer:      git -C /opt/dotfiles pull --ff-only && just -f /opt/dotfiles/justfile central-sync
+#
+# The paths and sudo are just variables, so a run as a plain user can point
+# them elsewhere: just sudo= central_src=… central_bin=… central_profiled=… central-setup "$(id -un)"
+central_src := "/opt/dotfiles"
+central_bin := "/opt/dotfiles-bin"
+central_profiled := "/etc/profile.d/dotfiles-central.sh"
+sudo := "sudo"
+
+# Create the Central Copy's directories for a maintainer and put it on PATH (root steps only)
+central-setup maintainer="devops":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  m="{{maintainer}}"
+  id -u "$m" >/dev/null 2>&1 || { echo "central-setup: no account '$m'" >&2; exit 1; }
+  # The owner of the two directories is the record of who the maintainer is.
+  # A different owner is someone else's Central Copy: never take it over.
+  for d in "{{central_src}}" "{{central_bin}}"; do
+    if [ -e "$d" ]; then
+      owner="$(stat -c %U -- "$d")"
+      [ "$owner" = "$m" ] || { echo "central-setup: $d belongs to $owner, not $m (run central-teardown first)" >&2; exit 1; }
+    fi
+  done
+  {{sudo}} install -d -m 755 -o "$m" -g "$(id -gn "$m")" "{{central_src}}" "{{central_bin}}"
+  snippet="$(mktemp)"; trap 'rm -f "$snippet"' EXIT
+  cat >"$snippet" <<'SNIPPET'
+  # Installed by the dotfiles repo's `just central-setup`: the Central Copy of
+  # Shared Scripts, LAST on PATH so anything else wins. Not for root.
+  if [ "$(id -u)" -ne 0 ]; then
+    case ":$PATH:" in
+      *:"{{central_bin}}":*) ;;
+      *) PATH="$PATH:{{central_bin}}" ;;
+    esac
+  fi
+  SNIPPET
+  if cmp -s "$snippet" "{{central_profiled}}"; then
+    echo "central-setup: {{central_profiled}} unchanged"
+  else
+    {{sudo}} install -m 644 "$snippet" "{{central_profiled}}"
+    echo "central-setup: wrote {{central_profiled}}"
+  fi
+  echo "central-setup: {{central_src}} and {{central_bin}} belong to $m"
+  [ -e "{{central_src}}/.git" ] || echo "central-setup: next, as $m: git clone <this repo> {{central_src}} && just -f {{central_src}}/justfile central-sync"
+
+# Rebuild the Central Copy's links from the allowlist (run as the maintainer, in the central clone)
+central-sync:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  src="$(realpath -- "{{central_src}}")"; bin="{{central_bin}}"
+  # Links into a Seat's own checkout would serve unmerged work and point into a
+  # home other accounts cannot read: only the central clone may feed the copy.
+  [ "{{repo}}" = "$src" ] || { echo "central-sync: run it from the central clone: just -f {{central_src}}/justfile central-sync" >&2; exit 1; }
+  [ "$(stat -c %U -- "$bin")" = "$(id -un)" ] || { echo "central-sync: $bin belongs to $(stat -c %U -- "$bin"), run this as that account" >&2; exit 1; }
+  # Tiers, first match wins: this host, this machine's profile as rcrc
+  # detects it (the last tag it sets), then the untagged root. Never a user tier.
+  profile="$(HOME=/nonexistent; . "$src/rcrc"; set -- $TAGS; eval echo "\${$#}")"
+  tiers=("host-$(uname -n)" "tag-$profile" ".")
+  declare -A want=()
+  while IFS= read -r name; do
+    name="${name%%#*}"; name="${name//[[:space:]]/}"
+    [ -n "$name" ] || continue
+    case "$name" in */*|.|..) echo "central-sync: '$name' is not a Script name" >&2; exit 1 ;; esac
+    target=""
+    for t in "${tiers[@]}"; do
+      f="$src/$t/local/bin/$name"; f="${f/\/.\//\/}"
+      if [ -f "$f" ]; then target="$f"; break; fi
+    done
+    [ -n "$target" ] || { echo "central-sync: $name is in no tier (${tiers[*]})" >&2; exit 1; }
+    [ -x "$target" ] || { echo "central-sync: $target is not executable, so not a Script" >&2; exit 1; }
+    want[$name]="$target"
+  done <"$src/misc/shared-scripts"
+  # Remove first what is no longer wanted; anything but a link is not ours.
+  for e in "$bin"/* "$bin"/.[!.]*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    [ -L "$e" ] || { echo "central-sync: $e is not a link, leaving it and stopping" >&2; exit 1; }
+    n="${e##*/}"
+    [ -n "${want[$n]+x}" ] && [ "$(readlink -- "$e")" = "${want[$n]}" ] && continue
+    rm -- "$e"
+  done
+  for n in "${!want[@]}"; do
+    [ -L "$bin/$n" ] || { ln -s -- "${want[$n]}" "$bin/$n"; echo "central-sync: $n -> ${want[$n]}"; }
+  done
+  echo "central-sync: profile $profile, ${#want[@]} Shared Script(s) in $bin"
+
+# Remove the Central Copy: both directories and the profile.d snippet
+[confirm("Remove the central clone, its links and the profile.d snippet?")]
+central-teardown:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  # Out of the clone first: run from the central justfile, the clone is this
+  # recipe's working directory.
+  cd /
+  {{sudo}} rm -rf -- "{{central_bin}}" "{{central_src}}"
+  {{sudo}} rm -f -- "{{central_profiled}}"
+  echo "central-teardown: removed {{central_src}}, {{central_bin}} and {{central_profiled}}"
+
 # --- browser-harness ---------------------------------------------------------
 # The agent skill is GENERATED by the installed CLI (`browser-harness skill`
 # prints the SKILL.md that ships inside the package), so it cannot be a file this
