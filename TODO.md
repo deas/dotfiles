@@ -28,6 +28,18 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P1] mise: drop the `python = "3.15"` pin from the node tag @claude.
+  On a fresh home it makes python@3.15 an install dependency of every
+  `pipx:` tool without installing it first, so `just provision` fails
+  (htt and buco on h3, 2026-12-18). Seats use pacman's python; the
+  `uvx_args = "--python 3.14"` pins stay. Also drop the `[python]`
+  path-dupes exception whose reason was the pin.
+  - Observable check, on `node` (sl0p): after `just rcm-sync`,
+    `mise config ls`/`mise ls python` show no node-tag python request,
+    `which python3` resolves to `/usr/bin`, `mise install --dry-run` raises
+    no python@3.15 dependency error, the `pipx:` tools still run, and
+    `path-dupes` reports no new unaccepted python finding.
+
 ## Backlog
 
 - [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as
