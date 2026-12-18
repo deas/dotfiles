@@ -53,7 +53,13 @@ agy = "latest"
 # --python 3.14: fastuuid (via litellm) ships no cp315 wheel and its sdist
 # pins PyO3 0.26, which refuses 3.15. Drop once fastuuid supports 3.15.
 "pypi:headroom-ai" = { version = "latest", extras = ["code", "mcp"], uvx_args = "--python 3.14" }
-python = "3.15"
+# No mise python: seats use pacman's, and every pypi:/pipx: entry pins its
+# interpreter with uvx_args. A repo that needs a specific python pins it in
+# its own mise.toml/pyproject. A mise pin here made python an install
+# dependency of every pipx: tool, which fails on a fresh home. When pacman's
+# python bumps (3.14 -> 3.15), uv tool envs built on /usr/bin/python3.14
+# lose their interpreter: `mise upgrade` or `uv tool install --reinstall`
+# recovers them, with uv fetching its own 3.14.
 "yt-dlp" = "latest"
 # Runtime for `omp` (@oh-my-pi/pi-coding-agent): the package declares
 # engines.bun and its bin execs bun, not node — without this it installs
