@@ -249,6 +249,10 @@ that same `*.md` rule and is never linked.
     `.scratch` and `just rcm-sync` creates no `~/.scratch`. A mattpocock
     skill asked to "publish to the issue tracker" writes under
     `.scratch/<slug>/`, not to Trello or GitHub.
+  - Superseded, for a human to close: Plans now live in `docs/plans/<slug>/`,
+    never `.scratch/`. `docs/agents/issue-tracker.md` points at the root
+    `TODO.md`, and AGENTS.md › Todo Processing says how an item hands off to
+    its Plan (commit "agents: Plans and Tickets in docs/plans/<slug>/").
 ## Done
 
 - [x] [P1] mise: drop the `python = "3.15"` pin from the node tag.
