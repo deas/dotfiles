@@ -38,7 +38,7 @@ An executable name as the shell resolves it on `PATH` — `node`, `uv`, `claude`
 _Avoid_: tool, binary, package (a package may ship many Commands)
 
 **Provider**:
-One source a Command can come from: a single mise tool (the `node` tool's global npm bin counts as its own Provider), a pacman package, the nix profile, a Bare install, or an Unmanaged file.
+One source a Command can come from: a single mise tool (the `node` tool's global npm bin counts as its own Provider), a pacman package, the nix profile, the Central Copy, a Bare install, or an Unmanaged file. When a Seat's own link is the Winner over the Central Copy, that is by design and not a finding.
 _Avoid_: backend, source, installer
 
 **Bare**:
@@ -68,3 +68,21 @@ _Avoid_: ignored, allowed, whitelisted
 **Dependency**:
 A pacman Provider that other installed packages require, so it cannot be removed and its Duplicate can only be Accepted.
 _Avoid_: system package (too broad), required
+
+### Central scripts
+
+**Seat**:
+A login account whose home directory is built from this repo by rcm.
+_Avoid_: user (any account, Seat or not), profile (the machine kind)
+
+**Script**:
+A file in a `local/bin` tier that people run as a Command — not one that is sourced (`env`), and not a wrapper whose job is to come first on a Seat's `PATH` (`gh`).
+_Avoid_: tool (too broad: also mise toolchains and nix packages), binary
+
+**Central Copy**:
+The one machine-wide set of Shared Scripts, kept up to date by a single maintainer account and placed last on every non-root account's `PATH`. A Seat's own links come before it on `PATH`, so for a Seat it is only a fallback.
+_Avoid_: global install, system bin
+
+**Shared Script**:
+A Script on the allowlist, checked to run with nothing but what the system provides (no mise, no Seat config), and therefore served from the Central Copy.
+_Avoid_: public script, global script

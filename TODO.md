@@ -30,6 +30,47 @@ that same `*.md` rule and is never linked.
 
 ## Backlog
 
+- [ ] [P2] rcm: Central Copy recipes for the Shared Scripts of a machine
+  (CONTEXT.md "Central scripts", docs/adr/0001). Recipes:
+  `just central-setup <maintainer>` and `just central-teardown` (both with
+  sudo), and `just central-sync` (run as the maintainer, no sudo).
+  - Setup is idempotent and does only the root steps. It creates
+    `/opt/dotfiles` and `/opt/dotfiles-bin` (mode 755) owned by the
+    maintainer (default `devops`), and installs a `/etc/profile.d` snippet
+    that appends `/opt/dotfiles-bin` to the end of `PATH` and skips uid 0.
+    The directory's owner is the record of who the maintainer is.
+  - Sync rebuilds `/opt/dotfiles-bin`, with one link per Shared Script. The
+    first tier that has a Script wins: host, then the machine's profile (as
+    `rcrc` detects it), then root. User tiers are never included. Only
+    Scripts on an allowlist kept in this repo are linked. The allowlist
+    starts empty.
+  - Update = the maintainer runs `git pull --ff-only` on `master` in
+    `/opt/dotfiles`, then `just central-sync`. Nothing updates by itself.
+  - Observable check, on the first target node (name its profile): run
+    setup, then as the maintainer clone and sync, with one placeholder
+    allowlisted Script. A login shell of a non-Seat, non-root account shows
+    `/opt/dotfiles-bin` last on `PATH` and runs the Script. `sudo -i` shows
+    it absent. A Seat's `type -a` lists its own link first. Run setup a
+    second time and see no change. Teardown leaves none of the three paths.
+
+- [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as
+  its own Provider kind instead of Unmanaged. A Seat link that wins over it
+  is not reported as a finding (docs/adr/0001).
+  - Depends on the Central Copy recipes item.
+  - Observable check, on a Seat on a node with a Central Copy: `path-dupes`
+    shows the Central Copy as the Shadowed Provider of each Shared Script
+    and reports no finding for it, while a planted Unmanaged duplicate is
+    still reported.
+
+- [ ] [P3] rcm: allowlist Scripts as Shared Scripts. Add one item per Script
+  you have a concrete reason to share, not a sweep. Candidates
+  based only on their obvious dependencies (unverified): `vtt2md`,
+  `k8s-grouped-resources`, `forward-port`, `discover-network.sh`, `d3-kind`.
+  - Depends on the Central Copy recipes item.
+  - Observable check, for each Script: run it as an account that is not a
+    Seat, on a target node, through `/opt/dotfiles-bin`. It succeeds with only
+    what the system provides (no mise, no Seat config).
+
 - [ ] [P3] lane: apply the Tests rules to the next few lane changes and
   report how they went. For a fix or a feature, each new bats test is shown
   failing with the fix reverted. No existing assertion is loosened unless
