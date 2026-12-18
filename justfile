@@ -341,7 +341,9 @@ nix-update:
 # them elsewhere: just sudo= central_src=… central_bin=… central_profiled=… central-setup "$(id -un)"
 central_src := "/opt/dotfiles"
 central_bin := "/opt/dotfiles-bin"
-central_profiled := "/etc/profile.d/dotfiles-central.sh"
+# zz-: /etc/profile runs profile.d in glob order, and a later snippet that
+# appends (Arch: perlbin.sh) would otherwise land after the Central Copy.
+central_profiled := "/etc/profile.d/zz-dotfiles-central.sh"
 sudo := "sudo"
 
 # Create the Central Copy's directories for a maintainer and put it on PATH (root steps only)
