@@ -28,29 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] rcm: Central Copy recipes for the Shared Scripts of a machine @claude
-  (CONTEXT.md "Central scripts", docs/adr/0001). Recipes:
-  `just central-setup <maintainer>` and `just central-teardown` (both with
-  sudo), and `just central-sync` (run as the maintainer, no sudo).
-  - Setup is idempotent and does only the root steps. It creates
-    `/opt/dotfiles` and `/opt/dotfiles-bin` (mode 755) owned by the
-    maintainer (default `devops`), and installs a `/etc/profile.d` snippet
-    that appends `/opt/dotfiles-bin` to the end of `PATH` and skips uid 0.
-    The directory's owner is the record of who the maintainer is.
-  - Sync rebuilds `/opt/dotfiles-bin`, with one link per Shared Script. The
-    first tier that has a Script wins: host, then the machine's profile (as
-    `rcrc` detects it), then root. User tiers are never included. Only
-    Scripts on an allowlist kept in this repo are linked. The allowlist
-    starts empty.
-  - Update = the maintainer runs `git pull --ff-only` on `master` in
-    `/opt/dotfiles`, then `just central-sync`. Nothing updates by itself.
-  - Observable check, on the first target node (name its profile): run
-    setup, then as the maintainer clone and sync, with one placeholder
-    allowlisted Script. A login shell of a non-Seat, non-root account shows
-    `/opt/dotfiles-bin` last on `PATH` and runs the Script. `sudo -i` shows
-    it absent. A Seat's `type -a` lists its own link first. Run setup a
-    second time and see no change. Teardown leaves none of the three paths.
-
 ## Backlog
 
 - [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as
@@ -258,6 +235,33 @@ that same `*.md` rule and is never linked.
     no request to archify.si. `git status` in that project shows no
     `.archify/`. A complex question gets no unasked page offer.
 ## Done
+
+- [x] [P2] rcm: Central Copy recipes for the Shared Scripts of a machine
+  (CONTEXT.md "Central scripts", docs/adr/0001). Recipes:
+  `just central-setup <maintainer>` and `just central-teardown` (both with
+  sudo), and `just central-sync` (run as the maintainer, no sudo).
+  - Setup is idempotent and does only the root steps. It creates
+    `/opt/dotfiles` and `/opt/dotfiles-bin` (mode 755) owned by the
+    maintainer (default `devops`), and installs a `/etc/profile.d` snippet
+    that appends `/opt/dotfiles-bin` to the end of `PATH` and skips uid 0.
+    The directory's owner is the record of who the maintainer is.
+  - Sync rebuilds `/opt/dotfiles-bin`, with one link per Shared Script. The
+    first tier that has a Script wins: host, then the machine's profile (as
+    `rcrc` detects it), then root. User tiers are never included. Only
+    Scripts on an allowlist kept in this repo are linked. The allowlist
+    starts empty.
+  - Update = the maintainer runs `git pull --ff-only` on `master` in
+    `/opt/dotfiles`, then `just central-sync`. Nothing updates by itself.
+  - Observable check, on the first target node (name its profile): run
+    setup, then as the maintainer clone and sync, with one placeholder
+    allowlisted Script. A login shell of a non-Seat, non-root account shows
+    `/opt/dotfiles-bin` last on `PATH` and runs the Script. `sudo -i` shows
+    it absent. A Seat's `type -a` lists its own link first. Run setup a
+    second time and see no change. Teardown leaves none of the three paths.
+  - Checked 2026-12-18 in a throwaway Arch incus container (node profile),
+    not on a target node; the human accepted that. bash and zsh login
+    shells all passed. The snippet is `zz-dotfiles-central.sh` because
+    Arch's `perlbin.sh` appended after it otherwise.
 
 - [x] [P3] rcm: untracked files at the repo root get linked into `$HOME` as
   dotfiles. On `node` (h0) `lsrc` lists `~/.fritzbox.json`,
