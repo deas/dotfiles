@@ -28,9 +28,7 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-## Backlog
-
-- [ ] [P2] rcm: Central Copy recipes for the Shared Scripts of a machine
+- [ ] [P2] rcm: Central Copy recipes for the Shared Scripts of a machine @claude
   (CONTEXT.md "Central scripts", docs/adr/0001). Recipes:
   `just central-setup <maintainer>` and `just central-teardown` (both with
   sudo), and `just central-sync` (run as the maintainer, no sudo).
@@ -52,6 +50,8 @@ that same `*.md` rule and is never linked.
     `/opt/dotfiles-bin` last on `PATH` and runs the Script. `sudo -i` shows
     it absent. A Seat's `type -a` lists its own link first. Run setup a
     second time and see no change. Teardown leaves none of the three paths.
+
+## Backlog
 
 - [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as
   its own Provider kind instead of Unmanaged. A Seat link that wins over it
