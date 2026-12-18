@@ -234,6 +234,21 @@ that same `*.md` rule and is never linked.
     `finalize` turns a small workflow diagram into HTML, exits 0, and makes
     no request to archify.si. `git status` in that project shows no
     `.archify/`. A complex question gets no unasked page offer.
+
+- [ ] [P3] agents: adopt `.scratch/` as the per-feature plan store under
+  `TODO.md`, as `sovera1gn-n0des` does in its `docs/agents/issue-tracker.md`.
+  `TODO.md` stays the prioritized backlog and the only thing a human closes.
+  `.scratch/<feature-slug>/` (`spec.md` + `issues/NN-<slug>.md`) holds the
+  breakdown of one claimed item that is too big for a single line.
+  - Add `docs/agents/issue-tracker.md`, modelled on the `sovera1gn-n0des`
+    one but pointing at the root `TODO.md`, not `docs/TODO.md`. Add a short
+    pointer in AGENTS.md › Todo Processing, so its "single source of truth"
+    wording does not read as ruling `.scratch/` out.
+  - Observable check, on `desktop` and on `node` (`sl0p`): with a sample
+    `.scratch/<slug>/spec.md` in place, `lsrc` lists nothing under
+    `.scratch` and `just rcm-sync` creates no `~/.scratch`. A mattpocock
+    skill asked to "publish to the issue tracker" writes under
+    `.scratch/<slug>/`, not to Trello or GitHub.
 ## Done
 
 - [x] [P2] rcm: Central Copy recipes for the Shared Scripts of a machine
