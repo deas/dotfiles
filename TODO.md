@@ -28,19 +28,6 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
-- [ ] [P2] lane: the Lanes process becomes the `lanes` agent skill
-  (`skills/lanes/`), installed through asm from this checkout on every
-  profile; `docs/lanes.md` is removed. @claude
-  - Observable check: in a fresh home with only the untagged fragment linked
-    (desktop: no `skills.yml`), the home framework's skills step installs
-    `lanes` for claude, opencode and pi; `lsrc` on desktop and node links
-    the fragment and not `skills/`; `just test` passes; after merge, `just
-    provision` on a node puts `lanes` in `~/.claude/skills/`.
-  - The description now names the situation (a working directory under
-    `.agents/worktrees/`, a `.lane` file, a "Lanes" section) and the hand-back.
-    Check: 5 fresh `claude -p` sessions in a Lane, prompt silent on Lanes,
-    load the skill in at least 4.
-
 ## Backlog
 
 - [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as
@@ -267,6 +254,22 @@ that same `*.md` rule and is never linked.
     `TODO.md`, and AGENTS.md › Todo Processing says how an item hands off to
     its Plan (commit "agents: Plans and Tickets in docs/plans/<slug>/").
 ## Done
+
+- [x] [P2] lane: the Lanes process becomes the `lanes` agent skill
+  (`skills/lanes/`), installed through asm from this checkout on every
+  profile; `docs/lanes.md` is removed. @claude
+  - Observable check: in a fresh home with only the untagged fragment linked
+    (desktop: no `skills.yml`), the home framework's skills step installs
+    `lanes` for claude, opencode and pi; `lsrc` on desktop and node links
+    the fragment and not `skills/`; `just test` passes; after merge, `just
+    provision` on a node puts `lanes` in `~/.claude/skills/`.
+  - The description now names the situation (a working directory under
+    `.agents/worktrees/`, a `.lane` file, a "Lanes" section) and the hand-back.
+    Check: 5 fresh `claude -p` sessions in a Lane, prompt silent on Lanes,
+    load the skill in at least 4.
+  - Done 2026-12-19 on a node (h0): merged, `just provision` installed it for
+    claude, opencode and pi (failed=0); 5 of 5 fresh sessions loaded it.
+    The desktop path was checked in a scratch home, not on a desktop.
 
 - [x] [P1] mise: drop the `python = "3.15"` pin from the node tag.
   On a fresh home it makes python@3.15 an install dependency of every
