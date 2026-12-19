@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# omalauncher-link - print a QR code that links this computer to the
+# Omalauncher Android app. Scan it with the phone's camera; the App Link opens
+# Omalauncher, which stores this computer's public key and the one-time secret.
+#
+# Usage: omalauncher-link [NAME]
+#   NAME  how the phone labels this computer (default: `uname -n`; the phone
+#         keeps 60 characters and drops control characters)
+#
+# Files (created on first run, reused after):
+#   ~/.ssh/omalauncher_link          ed25519 key, no passphrase, no comment
+#                                    (the phone rejects a key with a comment)
+#   ~/.ssh/omalauncher_link.secret   the invite's secret, rewritten each run
+#
+# Each run makes a new secret, so only the most recently printed code is
+# valid. Keep the .secret file until the first `hello`:
+#
+#   ssh -i ~/.ssh/omalauncher_link -p 8122 omalink@<phone-ip> hello
+#
+# returns JSON whose `proof` is HMAC-SHA256(secret, phone host key); the phone
+# deletes its copy of the secret once it has answered. The key reaches only
+# Omalauncher's fixed link commands (widgets, themes), never a shell.
+#
+# Needs qrencode, jq, openssl, ssh-keygen (pacman-installed).
+set -euo pipefail
+umask 077
+
+for cmd in qrencode jq openssl ssh-keygen; do
+  command -v "$cmd" >/dev/null || { echo "omalauncher-link: $cmd not found" >&2; exit 1; }
+done
+
+key=~/.ssh/omalauncher_link
+# `hostname` is absent on an Arch node; uname -n is always there.
+name=${1:-$(uname -n)}
+
+mkdir -p ~/.ssh
+[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C '' -f "$key"
+pub=$(cut -d' ' -f1,2 "$key.pub")
+
+secret=$(openssl rand -hex 16)
+printf '%s\n' "$secret" >"$key.secret"
+chmod 600 "$key.secret"
+
+data=$(jq -jcn --arg n "$name" --arg k "$pub" --arg s "$secret" '{n:$n,k:$k,s:$s}' |
+  base64 -w0 | tr '+/' '-_' | tr -d '=')
+url="https://simonschubert.github.io/omarchy-widgets/w#link1.$data"
+
+qrencode -t ansiutf8 "$url"
+printf '\n%s\n\nLinking as "%s" with key %s\n' "$url" "$name" "$key"
