@@ -1,6 +1,6 @@
 # Worktrunk (wt) user config: wt drives Lanes through lane (local/bin/lane),
 # so `wt switch --create feature-x` and `lane new <repo> x` make the same
-# Lane. The process is in this repo's docs/lanes.md.
+# Lane. The process is in this repo's lanes skill (skills/lanes).
 #
 # User hooks run without approval; repos ship no .config/wt.toml.
 

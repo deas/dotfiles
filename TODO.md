@@ -28,6 +28,15 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] lane: the Lanes process becomes the `lanes` agent skill
+  (`skills/lanes/`), installed through asm from this checkout on every
+  profile; `docs/lanes.md` is removed. @claude
+  - Observable check: in a fresh home with only the untagged fragment linked
+    (desktop: no `skills.yml`), the home framework's skills step installs
+    `lanes` for claude, opencode and pi; `lsrc` on desktop and node links
+    the fragment and not `skills/`; `just test` passes; after merge, `just
+    provision` on a node puts `lanes` in `~/.claude/skills/`.
+
 ## Backlog
 
 - [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as

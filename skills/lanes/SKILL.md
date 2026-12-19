@@ -1,0 +1,79 @@
+---
+name: lanes
+description: Lanes, one agent's own worktree and branch of a repo, kept outside every checkout. Use when working in a git worktree or Lane, when another agent already works on the repo, when running `lane` or `wt`, or when adding Lane support to a repo.
+---
+
+# Lanes
+
+A **Lane** is one agent's isolated place to work on one branch of one repo:
+its own working copy and its own names for whatever it runs. The **Main
+checkout** is the repo's one working copy that belongs to the human.
+
+## The rules
+
+- The Main checkout belongs to the human. An agent works in it only while it
+  is the only agent on that repo. Any further agent gets a Lane.
+- One agent, one Lane, one branch. Two Lanes never share a branch, a working
+  copy or a running service.
+- A Lane hands its work back as a pushed branch and PR, or as a local commit
+  the operator pushes where the bot cannot push. The operator merges into
+  the main branch and then removes the Lane; a Lane never merges.
+- A Lane runs recipes that act on live systems (pulls from or restarts on a
+  live host, applies to production state) only when a human tells it to.
+  Lanes isolate the local copy, not remote targets: remote state locking,
+  Lab targets and Scope notes still apply.
+
+## Working in a Lane
+
+1. **Decide where to work.** `lane ls <repo>` lists the repo's Lanes. When
+   another agent works on the repo, in its Main checkout or a Lane, make your
+   own Lane.
+2. **Make the Lane.** `lane new <repo> <name>` (`<repo>` is a directory name
+   under `~/projects` or a path, such as `~/dotfiles`; `<name>` is lower-case
+   letters, digits and dashes). It prints the Lane's path as its last line;
+   work there. `wt switch --create feature-<name>` makes the same Lane and
+   moves the shell into it.
+3. **Read the repo's "Lanes" section** in its `AGENTS.md` (or `CLAUDE.md`).
+   It holds what is particular to the repo: the base branch, whether more
+   than one Lane may run at once, ports, the files a Lane gets, setup and
+   teardown, and the recipes that never run from a Lane. A repo without the
+   section gets a plain worktree and nothing more.
+4. **Run services through `lane compose`**, which names the compose project
+   after the Lane, and find a published port with
+   `lane compose port <service> <port>`. Plain `docker compose` in a Lane
+   falls back to the file's `name:` or the directory name, and can collide
+   with the Main checkout or another repo's Lane. Use the repo's own recipes
+   where it has them; they pass the project name already.
+5. **Hand the work back** as the rules say, and leave removal to the
+   operator.
+
+## What a Lane is
+
+- **Where:** `.agents/worktrees/<repo>/<lane>` under the directory that holds
+  the checkouts (usually `~/projects`). That puts it outside every checkout,
+  so it inherits no config, `.env` or agent instructions from the Main
+  checkout. The global gitignore ignores `.agents/worktrees/`, not all of
+  `.agents/`: some repos track `.agents/` itself, for skills.
+- **Branch:** `feature-<lane>`, created from the main branch, or from the
+  base branch the repo's `.lane` names.
+- **Identity:** the repo and Lane names come from the Lane's path each time
+  they are used. They are never exported into the shell, so a command run
+  from one Lane's shell can't act on another Lane.
+- **Runtime names:** the compose project is `<repo>-<lane>` (just `<repo>`
+  in the Main checkout), and container, volume and network names follow from
+  it. `lane project` prints it for the current directory.
+- **Ports:** services publish on ports the daemon picks (`127.0.0.1::<port>`)
+  and are looked up with `lane compose port <service> <port>`. An app that
+  stores its own URL, such as WordPress, can't follow a port that changes on
+  every recreate: its `lane-setup` picks one free port once and keeps it for
+  the Lane's life.
+
+## Further reference
+
+- [`references/lane-command.md`](references/lane-command.md): every `lane`
+  subcommand, removal and pruning, the Claude Code hooks, and how Worktrunk
+  (`wt`) drives Lanes. Read it when a `lane` or `wt` command refuses, when a
+  Lane is left behind, or when changing the tooling.
+- [`references/per-repo-contract.md`](references/per-repo-contract.md): what
+  a repo provides to support Lanes, and the shape of its "Lanes" section.
+  Read it when adding or changing Lane support in a repo.

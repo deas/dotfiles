@@ -102,7 +102,7 @@ fi
 # function reads) and `wt` gets tab completion. Not `wt config shell install`:
 # that appends to ~/.bashrc, which is seeded and never edited. The wrapper
 # only catches a bare `wt`; `git wt` or a binary path keeps the directory.
-# Lanes come from config/worktrunk/config.toml; see docs/lanes.md in this repo.
+# Lanes come from config/worktrunk/config.toml; see skills/lanes in this repo.
 if command -v wt >/dev/null 2>&1; then
   eval "$(wt config shell init bash)"
 fi

@@ -11,7 +11,7 @@ a domain of their own; general dotfiles/rcm vocabulary lives in `AGENTS.md`.
 One agent's isolated place to work on one branch of one repo: its own
 working copy and its own names for whatever it runs. Two Lanes never share
 a branch, a working copy or a running service, and a Lane never merges into
-the main branch itself. See [`docs/lanes.md`](./docs/lanes.md).
+the main branch itself. See the [`lanes` skill](./skills/lanes/SKILL.md).
 
 **Main checkout**:
 The one working copy of a repo that belongs to the human. An agent works in

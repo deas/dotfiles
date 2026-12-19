@@ -1,0 +1,12 @@
+# The agent skills this repo ships itself, for every seat on every profile:
+# this file sits in the untagged root, so it reaches desktops and nodes alike.
+# A FRAGMENT of ~/.config/asm/skills.yml; the home framework (`just
+# provision`) installs it through asm, and works without that file.
+#
+# The source is this checkout, so the skill always matches the `lane` it
+# describes. A local source is reinstalled when its content changes, on the
+# next `just provision`.
+skills:
+  - name: lanes
+    source: "~/dotfiles/skills/lanes"
+    providers: [claude, opencode, pi]
