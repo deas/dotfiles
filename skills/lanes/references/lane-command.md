@@ -31,7 +31,8 @@
   Before `up`, `start`, `restart` or `run` it makes the single-runtime check
   (see [`per-repo-contract.md`](per-repo-contract.md)): it refuses while
   another Lane or the Main checkout runs a container on a fixed host port or
-  container name from the compose config, and names the holder.
+  container name from the compose config, and names the holder. It sees
+  only this account's daemon, so it can't find a holder in another account.
 
 ## Claude Code hooks
 
@@ -66,7 +67,7 @@ such as a compose down, has finished, unless it is given `--foreground`.
 
 What stays with `lane`: the compose project name, `lane compose` and its
 single-runtime check, and the report on whether unmerged work is pushed.
-Ports a Lane keeps come from the repo's own `lane-setup`, which runs under
+Ports a checkout keeps come from the repo's own recipes, which run under
 either tool. `wt` adds its list and `wt switch -x claude`.
 
 `wt switch` also moves the shell into the Lane, which `lane new` cannot: it

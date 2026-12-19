@@ -18,6 +18,9 @@ checkout** is the repo's one working copy that belongs to the human.
 - A Lane hands its work back as a pushed branch and PR, or as a local commit
   the operator pushes where the bot cannot push. The operator merges into
   the main branch and then removes the Lane; a Lane never merges.
+- Other user accounts on the machine may run the same repo, and you can't
+  see them. They share its ports, `/tmp` and memory with you. Stop what you
+  started when you hand work back, and treat a held port as someone else's.
 - A Lane runs recipes that act on live systems (pulls from or restarts on a
   live host, applies to production state) only when a human tells it to.
   Lanes isolate the local copy, not remote targets: remote state locking,
@@ -44,8 +47,8 @@ checkout** is the repo's one working copy that belongs to the human.
    falls back to the file's `name:` or the directory name, and can collide
    with the Main checkout or another repo's Lane. Use the repo's own recipes
    where it has them; they pass the project name already.
-5. **Hand the work back** as the rules say, and leave removal to the
-   operator.
+5. **Hand the work back** as the rules say. Stop what you started, and
+   leave removal to the operator.
 
 ## What a Lane is
 
@@ -62,11 +65,13 @@ checkout** is the repo's one working copy that belongs to the human.
 - **Runtime names:** the compose project is `<repo>-<lane>` (just `<repo>`
   in the Main checkout), and container, volume and network names follow from
   it. `lane project` prints it for the current directory.
-- **Ports:** services publish on ports the daemon picks (`127.0.0.1::<port>`)
-  and are looked up with `lane compose port <service> <port>`. An app that
-  stores its own URL, such as WordPress, can't follow a port that changes on
-  every recreate: its `lane-setup` picks one free port once and keeps it for
-  the Lane's life.
+- **Ports:** host ports are shared by every account on the machine, so no
+  checkout fixes one, and that includes the Main checkout. Services publish
+  on ports the daemon picks (`127.0.0.1::<port>`), which you look up with
+  `lane compose port <service> <port>`. An app that stores its own URL,
+  such as WordPress, picks one free port per checkout before its first start
+  and keeps it. If that port is held, the start refuses and names the recipe
+  that picks a new one. The per-repo contract has the details.
 
 ## Further reference
 
