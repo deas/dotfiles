@@ -151,6 +151,33 @@ human reading the diff can.
 - Format only the tests you wrote or changed. Reformatting a whole file
   rewraps existing tests unasked, and the diff then shows them as edited.
 
+## Lanes
+
+A Lane is one agent's own git worktree and branch of this repo; the human
+keeps the main checkout and merges what a Lane hands back. Lanes branch from
+`master`.
+
+- **The Main checkout is the live home.** rcm links `$HOME` to `~/dotfiles`
+  (`DOTFILES_DIRS` in `rcrc`), so an edit there takes effect the moment it
+  is saved, half-finished or not, for every shell and agent of the account.
+  A Lane's edits reach the home only after the merge and `just provision`.
+  Installed skills are copies, and they change only then as well.
+- **Use a Lane for what can be checked without the home:** skills, docs,
+  `TODO.md`, Plans, and the scripts that have a bats suite (`just test` runs
+  the Lane's own copy). This is also how a second agent works while another
+  is in the Main checkout.
+- **A change that must be seen working in the home** (shell config, rcm
+  layout, packages, provisioning) goes in the Main checkout, only while no
+  other agent works there, and is checked with `just provision` or the
+  recipe it touches.
+- **Never from a Lane:** `just provision`, `just rcm-sync`, `just upgrade`,
+  and any recipe that depends on them, such as `nvim-check`. They act on the
+  home and read the Main checkout, so from a Lane they test nothing and can
+  relink the home against a mix of the two.
+- Multi-runtime: nothing in the repo runs per checkout. No ports or paths
+  are published, there is no `lane-setup` or `lane-teardown`, and a Lane
+  gets no files from the Main checkout.
+
 ## Agent skills
 
 ### Issue tracker
