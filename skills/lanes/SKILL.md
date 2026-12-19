@@ -1,6 +1,6 @@
 ---
 name: lanes
-description: Lanes, one agent's own worktree and branch of a repo, kept outside every checkout. Use when working in a git worktree or Lane, when another agent already works on the repo, when running `lane` or `wt`, or when adding Lane support to a repo.
+description: Lanes, the rules for working in your own worktree of a repo and handing the work back. Read before you change or commit anything when your working directory is under `.agents/worktrees/`, or the repo has a `.lane` file or a "Lanes" section; also when another agent works on the repo, when running `lane` or `wt`, or when adding Lane support to a repo.
 ---
 
 # Lanes

@@ -36,6 +36,10 @@ that same `*.md` rule and is never linked.
     `lanes` for claude, opencode and pi; `lsrc` on desktop and node links
     the fragment and not `skills/`; `just test` passes; after merge, `just
     provision` on a node puts `lanes` in `~/.claude/skills/`.
+  - The description now names the situation (a working directory under
+    `.agents/worktrees/`, a `.lane` file, a "Lanes" section) and the hand-back.
+    Check: 5 fresh `claude -p` sessions in a Lane, prompt silent on Lanes,
+    load the skill in at least 4.
 
 ## Backlog
 
