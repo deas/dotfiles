@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# foreign-pushes - list pushes to a GitHub organisation's main branches that
+# you did not make.
+#
+# For organisations where GitHub does not protect branches (private repos on
+# the Free plan): anyone with write access can push to main there, and this
+# shows it afterwards. Run it before you pull, merge or deploy.
+#
+# Usage
+#   foreign-pushes [--since <period>] [--branch <name>]... <organisation>
+#
+#   --since    day, week, month, quarter or year; default week
+#   --branch   watch this branch as well; may be repeated
+#
+# Watched are main, dev and each repo's default branch. Listed is every kind of
+# activity GitHub records on them (push, force_push, pr_merge, creation,
+# deletion) whose actor is not the account `gh` runs as.
+#
+# Exit status: 0 nothing found, 1 something found, 2 could not check
+# everything. So `foreign-pushes acme && git pull` stops on either.
+#
+# It sees the repos that account can see, and trusts GitHub's record of who
+# pushed, not the author written in the commits. Needs gh and jq.
+set -euo pipefail
+
+die() {
+  echo "foreign-pushes: $*" >&2
+  exit 2
+}
+
+usage() {
+  sed -n '/^# Usage/,/^# deletion)/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+}
+
+since=week
+org=
+branches=(main dev)
+while [ $# -gt 0 ]; do
+  case $1 in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  --since)
+    since=${2-}
+    shift 2 || die "--since needs a period"
+    ;;
+  --branch)
+    [ -n "${2-}" ] || die "--branch needs a name"
+    branches+=("$2")
+    shift 2
+    ;;
+  -*) die "unknown option $1" ;;
+  *)
+    [ -z "$org" ] || die "one organisation at a time"
+    org=$1
+    shift
+    ;;
+  esac
+done
+[ -n "$org" ] || {
+  usage >&2
+  exit 2
+}
+case $since in
+day | week | month | quarter | year) ;;
+*) die "--since takes day, week, month, quarter or year" ;;
+esac
+
+me=$(gh api user | jq -er .login) || die "gh is not signed in"
+repos=$(gh api --paginate "orgs/$org/repos?per_page=100" | jq -r '.[] | [.name, .default_branch] | @tsv') ||
+  die "cannot list the repos of $org"
+[ -n "$repos" ] || die "$me sees no repos in $org"
+
+watched=$(printf '%s\n' "${branches[@]}" | jq -Rn '[inputs]')
+count=0
+found=0
+failed=0
+while IFS=$'\t' read -r repo default; do
+  count=$((count + 1))
+  # shellcheck disable=SC2016 # $me and the like are jq's
+  if ! rows=$(gh api --paginate "repos/$org/$repo/activity?per_page=100&time_period=$since" </dev/null |
+    jq -r --arg me "$me" --arg repo "$repo" --arg default "$default" --argjson watched "$watched" '
+      .[]
+      | (.ref | sub("^refs/heads/"; "")) as $branch
+      | (.actor.login // "unknown") as $actor
+      | select($branch == $default or ($watched | index($branch)))
+      | select(($actor | ascii_downcase) != ($me | ascii_downcase))
+      | [.timestamp, $repo, $branch, .activity_type, $actor, "\(.before[0:8])..\(.after[0:8])"]
+      | join("  ")'); then
+    echo "foreign-pushes: cannot read the activity of $org/$repo" >&2
+    failed=1
+    continue
+  fi
+  [ -n "$rows" ] || continue
+  printf '%s\n' "$rows"
+  found=1
+done <<<"$repos"
+
+[ "$failed" = 0 ] || die "not everything was checked"
+[ "$found" = 0 ] || exit 1
+echo "No pushes to the main branches of $count repo(s) in $org in the last $since by anyone but $me."

@@ -128,7 +128,7 @@ Rules:
 - Only a human closes an item or sets an ADR to `accepted`.
 
 Tests: for scripts with a bats suite (`local/bin/lane`, `lane-claude-hook`,
-`tests/*.bats`, run by `just test`; there is no CI). Config has no tests, and
+`foreign-pushes`; `tests/*.bats`, run by `just test`; there is no CI). Config has no tests, and
 the observable check above covers it. Why: an agent that weakens a test lowers
 the failure count, so the baseline check in step 4 cannot see it; only the
 human reading the diff can.
