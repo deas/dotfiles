@@ -157,6 +157,11 @@ A Lane is one agent's own git worktree and branch of this repo; the human
 keeps the main checkout and merges what a Lane hands back. Lanes branch from
 `master`.
 
+A Lane ends as a pushed `feature-*` branch, and the operator opens the pull
+request against `master` and merges it. An agent never pushes `master` or a
+tag, never force-pushes a branch it did not create, and never merges. A GitHub
+ruleset keeps everyone but the owner off `master`.
+
 - **The Main checkout is the live home.** rcm links `$HOME` to `~/dotfiles`
   (`DOTFILES_DIRS` in `rcrc`), so an edit there takes effect the moment it
   is saved, half-finished or not, for every shell and agent of the account.
