@@ -28,6 +28,21 @@ that same `*.md` rule and is never linked.
 
 ## In progress
 
+- [ ] [P2] gh: the `sl0p` seat's `git` talks to GitHub as `a1auto1gg` (@claude)
+  - The grant is a collaborator role with a ruleset on the main branch, not a
+    fork, so the fork instructions are dropped. The hand-back rule is in
+    `AGENTS.md`, "Lanes".
+  - `tag-user-sl0p/ssh/config.d/github` pins the seat's key for github.com.
+    Its header has the one command that uses the operator's forwarded key.
+  - Tried 2026-12-25 from a Lane, with a throwaway key in an agent standing in
+    for the operator's: without the entry ssh offered that key first, with it
+    only the seat's, and with `-o IdentitiesOnly=no` the other one first again.
+    A push to `master` with the seat's key was refused, a new branch taken.
+  - **Observable check (`node`, `sl0p`, after `just rcm-sync`), left for the
+    human:** with the operator's key forwarded, `ssh -T git@github.com` answers
+    `a1auto1gg`, and `ssh -o IdentitiesOnly=no -T git@github.com` answers
+    `deas`.
+
 ## Backlog
 
 - [ ] [P3] path-dupes: recognise the Central Copy (`/opt/dotfiles-bin`) as
@@ -185,23 +200,6 @@ that same `*.md` rule and is never linked.
     reaches the parent, and `hc exec --on deas 'id -un; command -v claude'`
     prints `deas` and a mise shim. Repeat with the laptop asleep: the helper
     keeps running and still reports.
-
-- [ ] [P2] gh: a seat's `git` pushes as `a1auto1gg`, via its forks
-  - **Blocked on `sovera1gn-n0des` identity-vault issue 05** (wire `a1auto1gg`
-    end to end): the grant (fork vs collaborator vs deploy key) is decided
-    there; the fork option was added to 05 on 2026-11-12. The seat key is
-    registered (`ssh -T` with it alone answers `a1auto1gg`), but on
-    2026-11-12 it could not read the private `deas/sovera1gn-n0des`: no grant
-    yet, and no forks.
-  - This repo owns the consumer half (ADR-0043): a `Host github.com` entry in
-    the seat's `~/.ssh/config` using its seat key (`IdentitiesOnly yes`) —
-    **not before the grant**, or pushes lose the forwarded-agent path with
-    nothing in its place; and agent instructions to sync the fork before
-    starting and open PRs with `gh pr create --repo deas/<repo>`.
-  - **Observable check (`node`, the agent seat):** `ssh -T git@github.com`
-    answers `a1auto1gg` without a forwarded agent; a push to `deas/<repo>` is
-    refused while a push to the fork succeeds; a PR opened from the fork runs
-    its checks without secrets.
 
 - [ ] [P3] nvim: `lazy-lock.json` is gitignored while `checker` auto-updates
   - Every machine drifts to whatever was HEAD at its last update.

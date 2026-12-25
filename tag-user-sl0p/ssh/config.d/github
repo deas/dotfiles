@@ -1,0 +1,10 @@
+# GitHub sees this seat as its own account (a1auto1gg), also in a session that
+# arrived with the operator's key forwarded: without IdentitiesOnly, ssh offers
+# the forwarded keys first and the seat's push counts as the operator's.
+#
+# To use the operator's forwarded key on purpose, for one command:
+#   GIT_SSH_COMMAND='ssh -o IdentitiesOnly=no' git push origin master
+# Check who that is first: ssh -o IdentitiesOnly=no -T git@github.com
+Host github.com
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
