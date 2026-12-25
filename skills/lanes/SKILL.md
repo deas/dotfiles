@@ -15,9 +15,10 @@ checkout** is the repo's one working copy that belongs to the human.
   is the only agent on that repo. Any further agent gets a Lane.
 - One agent, one Lane, one branch. Two Lanes never share a branch, a working
   copy or a running service.
-- A Lane hands its work back as a pushed branch and PR, or as a local commit
-  the operator pushes where the bot cannot push. The operator merges into
-  the main branch and then removes the Lane; a Lane never merges.
+- A Lane hands its work back as a pushed branch and a pull request, or, where
+  it may not push, as a local commit that the operator pushes. It never pushes
+  the main or base branch. The operator merges into that branch and then
+  removes the Lane; a Lane never merges.
 - Other user accounts on the machine may run the same repo, and you can't
   see them. They share its ports, `/tmp` and memory with you. Stop what you
   started when you hand work back, and treat a held port as someone else's.
