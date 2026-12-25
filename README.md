@@ -212,6 +212,10 @@ misc
   Styled by `config/md2pdf/print.css` and `print.typ`, which a project
   overrides by keeping its own `docs/print.css` or `docs/print.typ`. The
   script's header records what each engine was measured to produce
+- Who pushed to main: `foreign-pushes <organisation>` (`foreign-pushes -h`)
+  lists pushes, force-pushes and merges to a GitHub organisation's main
+  branches that the signed-in `gh` account did not make. For private repos on
+  the Free plan, where GitHub protects no branch
 - [Powerline fonts](https://github.com/powerline/fonts)
 - [Setting up Windows Subsystem for Linux with zsh + oh-my-zsh + ConEmu](https://blog.joaograssi.com/windows-subsystem-for-linux-with-oh-my-zsh-conemu/)
 - [Powerline fonts in crostini](https://www.reddit.com/r/Crostini/comments/9blkjv/powerline_fonts_in_the_crostini_terminal/)
