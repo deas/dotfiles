@@ -328,6 +328,19 @@ ls_row() {
   [ "$(ls_row other one)" = "other one feature-one yes yes yes" ]
 }
 
+@test "ls works when a folder in the repo has the base branch's name" {
+  fixture demo none
+  mkdir "$LANE_PROJECTS/demo/dev"
+  touch "$LANE_PROJECTS/demo/dev/file"
+  git -C "$LANE_PROJECTS/demo" add dev
+  dev_base demo
+  "$LANE" new demo x >/dev/null 2>&1
+  git -C "$LANE_ROOT/demo/x" commit --quiet --allow-empty -m work
+  run "$LANE" ls
+  [ "$status" -eq 0 ]
+  [ "$(ls_row demo x)" = "demo x feature-x yes no no(1)" ]
+}
+
 @test "ls <repo> lists only that repo's Lanes, and ls with none says so" {
   fixture demo none
   fixture other none

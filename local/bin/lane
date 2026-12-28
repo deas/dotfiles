@@ -363,7 +363,7 @@ is_merged() {
 # How many commits of <branch> are on neither a remote nor <base>.
 unpushed() {
   local main=$1 branch=$2 base=$3
-  git -C "$main" rev-list --count "$branch" --not --remotes "$base"
+  git -C "$main" rev-list --count "$branch" --not --remotes "$base" --
 }
 
 yes_no() { if "$@"; then echo yes; else echo no; fi; }
