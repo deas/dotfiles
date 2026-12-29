@@ -212,6 +212,10 @@ misc
   Styled by `config/md2pdf/print.css` and `print.typ`, which a project
   overrides by keeping its own `docs/print.css` or `docs/print.typ`. The
   script's header records what each engine was measured to produce
+- Terminal recordings → GIF: `render-recordings` (`local/bin/render-recordings`)
+  renders a repo's `assets/*.cast`, or the files you name, in the brand colours
+  and JetBrains Mono. The argocd-conductr repo keeps its own copy of the
+  script: change the palette in both
 - Who pushed to main: `foreign-pushes <organisation>` (`foreign-pushes -h`)
   lists pushes, force-pushes and merges to a GitHub organisation's main
   branches that the signed-in `gh` account did not make. For private repos on
