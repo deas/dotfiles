@@ -214,8 +214,8 @@ misc
   script's header records what each engine was measured to produce
 - Terminal recordings → GIF: `render-recordings` (`local/bin/render-recordings`)
   renders a repo's `assets/*.cast`, or the files you name, in the brand colours
-  and JetBrains Mono. The argocd-conductr repo keeps its own copy of the
-  script: change the palette in both
+  and JetBrains Mono. The argocd-conductr repo's `make render-recordings`
+  calls it
 - Who pushed to main: `foreign-pushes <organisation>` (`foreign-pushes -h`)
   lists pushes, force-pushes and merges to a GitHub organisation's main
   branches that the signed-in `gh` account did not make. For private repos on
