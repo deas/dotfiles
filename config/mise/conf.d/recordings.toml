@@ -1,0 +1,6 @@
+# What `render-recordings` (local/bin) needs. Exact versions, because a new agg
+# or font changes how every rendered GIF looks.
+[tools]
+"github:asciinema/agg" = "1.9.0"
+"github:JetBrains/JetBrainsMono" = "2.304"
+jq = "1.8.2"
