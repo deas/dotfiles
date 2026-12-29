@@ -81,9 +81,8 @@ Run your own services **rootless**, under your user systemd: a unit in
 services` shows what you have.
 {% if us3rs_hm_outcome in ['running', 'skipped'] %}
 
-The **hermes gateway** runs here as `hermes-agent.service` and
-`hermes-dashboard.service`. `just provision` renders and restarts them, from
-the keys the node delivers. `make hermes-status` shows its state, its real log
+The **hermes gateway** runs here as `hermes-agent.service`, which also serves
+the Webapp. `just provision` renders and restarts it, from the keys the node delivers. `make hermes-status` shows its state, its real log
 is `~/.hermes/logs/agent.log`, and hermes upgrades itself (`hermes update`).
 Do not run `hermes gateway install`: it writes a competing unit, which the
 next `just provision` removes.
