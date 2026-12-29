@@ -1,0 +1,33 @@
+[Unit]
+Description=Biffweb Application
+# Linked on every machine, enabled per account:
+#   systemctl --user enable --now biffweb.service
+#
+# Port and folder are per machine. Set them in a drop-in that is NOT tracked
+# here; `systemctl --user edit biffweb.service` writes it to
+# ~/.config/systemd/user/biffweb.service.d/override.conf:
+#
+#   [Service]
+#   Environment=PORT=18081
+#   Environment=VIDEO_FOLDER=%h/Videos
+#
+# then `systemctl --user restart biffweb.service`. Any key of the app's
+# config.env works the same way (HOST, NREPL_PORT, ...): the environment wins
+# over config.env. Unset, the app takes config.env, then its own defaults
+# (PORT 18080, NREPL_PORT 7888, HOST 0.0.0.0). A checkout that lives elsewhere
+# is `WorkingDirectory=` in the same drop-in.
+
+[Service]
+# mise.toml in the checkout pins java and yt-dlp; clojure comes from the
+# machine. mise refuses an untrusted mise.toml, so name where checkouts live.
+Environment=MISE_TRUSTED_CONFIG_PATHS=%h/projects:%h/work/projects
+ExecStart=/usr/bin/mise exec -- clojure -M -m de.contentreich
+WorkingDirectory=%h/projects/biffweb-sandbox
+# The JVM exits 143 on SIGTERM, so a normal stop is not a failure.
+SuccessExitStatus=143
+Restart=always
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
