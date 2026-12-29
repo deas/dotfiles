@@ -285,7 +285,7 @@ try {
     print "Failed to get GITHUB_PERSONAL_ACCESS_TOKEN"
   }
 
-  $env.HERMES_DESKTOP_REMOTE_URL = "https://hermes-ui.int.aiautomationisgoinggreat.com/"
+  $env.HERMES_DESKTOP_REMOTE_URL = "https://hermes-app.int.automationisgoinggreat.de/"
 
   try {
     $env.HERMES_DESKTOP_REMOTE_TOKEN = ^vlt.clj get /automation/HERMES_DESKTOP_REMOTE_TOKEN
