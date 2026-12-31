@@ -171,6 +171,10 @@ purpose:
 | the 22 `gws-*` skills | `tag-node/config/asm/skills.yml` | this repo |
 | the credential | the estate vault, reconciled on `--tags gws` | the node |
 
+`gwscli`, Google's official CLI, is declared in the same mise file and is a
+separate tool: it reads neither the `gws` credential nor its skills. Each seat
+signs in by itself with `gwscli auth setup` and `gwscli auth login`.
+
 The credential is the odd one out, and it has to be: it is a live Google grant,
 and this repo is public. So what lives here is the *interactive* half, which is
 the half no converge can do — `gws-reauth` (`local/bin/gws-reauth`, run it with

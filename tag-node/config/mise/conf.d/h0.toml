@@ -15,6 +15,10 @@
 # Scriptable trust (ADR-0033): project mise configs under these paths load
 # without an interactive `mise trust` — new checkouts/worktrees included.
 trusted_config_paths = ["~/projects", "/var/devops/s0n/projects"]
+[env]
+# gwscli reports usage to Google unless told not to.
+GWSCLI_TELEMETRY_ENABLED = "false"
+
 [tools]
 node = "26"
 "npm:@anthropic-ai/claude-code" = { version = "latest", allow_builds = [
@@ -25,6 +29,13 @@ node = "26"
 "npm:@googleworkspace/cli" = { version = "latest", allow_builds = [
   "@googleworkspace/cli",
 ] }
+# Google's official `gwscli`, beside the community `gws` above. A launcher: it
+# downloads the binary to ~/.gwscli/npm on first run and updates it daily, so
+# mise's version is not the CLI's (`gwscli version`).
+# allow_low_downloads: the name dates from 2026-12-15, inside the 30-day minimum
+# package age; approved 2026-12-31, as Google's own guide names this package.
+# Droppable from 2027-01-14.
+"npm:@googleworkspace/gwscli" = { version = "latest", allow_low_downloads = true }
 "npm:@mariozechner/pi-coding-agent" = "latest"
 # chromium-bidi moved into Chromium (2026-09-30) and is now published by
 # Google's chrome-devtools-npm without provenance, so aube's no-downgrade trust
