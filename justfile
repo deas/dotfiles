@@ -454,3 +454,21 @@ browser-harness-skill:
   mkdir -p "$dir"
   browser-harness skill > "$dir/SKILL.md"
   echo "wrote $dir/SKILL.md ($(wc -l < "$dir/SKILL.md") lines)"
+
+# --- gwscli ------------------------------------------------------------------
+# Same shape: the skill ships only inside the `gwscli` binary, with no repo asm
+# could install it from. The binary updates itself daily, so re-run this now
+# and then. The directories are the ones asm gives the gws-* skills.
+
+# Install the gwscli agent skill from the installed CLI
+gwscli-skill:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  command -v gwscli >/dev/null || {
+    echo "gwscli-skill: no gwscli on PATH — run 'mise install' first" >&2
+    exit 1
+  }
+  for dir in "$HOME/.claude/skills" "$HOME/.config/opencode/skills" "$HOME/.pi/skills"; do
+    mkdir -p "$dir"
+    gwscli skills install --overwrite --dir "$dir"
+  done
