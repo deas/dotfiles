@@ -1,0 +1,7 @@
+# `backlog`, for Tickets kept as markdown in git. In the untagged root, because
+# desktops and nodes open the same repos: it changes its file format between
+# releases, so every account needs the same version. Move the pin on purpose, in
+# all repos at once. It runs on Node.js, which only the `node` layer installs; a
+# desktop brings its own.
+[tools]
+"npm:backlog.md" = "2.1.1"
