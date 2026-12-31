@@ -51,10 +51,6 @@ node = "26"
 # aqua:google-antigravity/antigravity-cli, whose GitHub release assets are
 # byte-identical to what upstream's install.sh pulls from GCS. No npm package.
 agy = "latest"
-# `backlog`, for Tickets kept as markdown in git. Pinned: it changes its file
-# format between releases, and every account that opens a repo needs the same
-# version. Move it on purpose, in all repos at once.
-"npm:backlog.md" = "2.1.1"
 "npm:openwiki" = "latest"
 # Stable named .localhost URLs for local dev servers instead of port numbers.
 "npm:portless" = "latest"
