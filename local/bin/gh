@@ -13,10 +13,16 @@ if [ -z "${GH_TOKEN:-}" ] && [ -r "$f" ]; then
 fi
 
 # Exec the next gh on PATH that is not this wrapper, wherever gh is installed.
+# mise's shim is asked for the gh it stands for, never run: in a directory
+# without a gh version it would look for the next gh, find this wrapper, and
+# loop.
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 real=
 while IFS= read -r g; do
   [ "$(readlink -f "$g")" = "$self" ] && continue
+  case "$g" in
+    */mise/shims/gh) g=$(mise which gh 2>/dev/null) && [ -n "$g" ] || continue ;;
+  esac
   real=$g
   break
 done < <(type -ap gh)
