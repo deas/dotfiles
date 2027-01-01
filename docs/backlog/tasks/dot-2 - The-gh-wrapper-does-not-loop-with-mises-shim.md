@@ -1,13 +1,13 @@
 ---
 id: DOT-2
 title: The gh wrapper does not loop with mise's shim
-status: in-review
+status: done
 assignee:
   - '@claude'
 created_date: '2027-01-01T12:46:50Z'
-updated_date: '2027-01-01T12:46:51Z'
+updated_date: '2027-01-01T12:51:47Z'
 field_updated_at:
-  status: '2027-01-01T12:46:51.197Z'
+  status: '2027-01-01T12:51:47.799Z'
   content: '2027-01-01T12:46:51.197Z'
 labels: []
 dependencies: []
@@ -23,6 +23,9 @@ workflow_history:
     from: claimed
     status: in-review
     checked: {ac: [1, 2, 3]}
+  - at: '2027-01-01T12:51:47Z'
+    from: in-review
+    status: done
 ---
 
 ## Description
