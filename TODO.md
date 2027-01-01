@@ -1,13 +1,12 @@
 # TODO
 
-Canonical, git-tracked backlog for this repository. This is the single source
-of truth for agent-actionable work. The process agents follow is defined in
-[AGENTS.md › Todo Processing](./AGENTS.md#todo-processing).
+> **Frozen on 2027-01-01.** Tickets are in `docs/backlog/`, and nothing is added
+> here. When someone picks up an item below, it becomes a Ticket and leaves this
+> file: see [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md).
+> `Done` stays as the record of the work before the Tickets.
 
-It lives at the repo root, not under `docs/`, on purpose: rcm links every file
-under a directory it finds here, so a `docs/` holding anything but `*.md`
-(which `rcrc` excludes) would surface as `~/.docs`. This file is excluded by
-that same `*.md` rule and is never linked.
+It lives at the repo root, not under `docs/`, because rcm used to link what it
+found there. `rcrc` leaves `docs/` out now.
 
 ## Conventions
 
@@ -15,9 +14,7 @@ that same `*.md` rule and is never linked.
   (next), `P2` (soon), or `P3` (someday). Priority is optional on `Backlog`.
   `<area>` is the tool or plane touched: `nvim`, `rcm`, `mise`, `nix`, `hypr`,
   `tmux`, `zsh`, …
-- States are expressed by which section an item lives in: `Backlog`,
-  `In progress`, `Done`.
-- An item may carry an owner tag `@<name>` (e.g. `@claude`) while in progress.
+- States are expressed by which section an item lives in: `Backlog` or `Done`.
 - Keep one line per item; add detail as an indented sub-bullet if needed.
 - Every item names its **observable check**. Config has no test suite, so an
   item is not closable until someone has run the changed config and looked at
@@ -25,23 +22,6 @@ that same `*.md` rule and is never linked.
   AGENTS.md. Say which **profile** (`desktop` / `node`) the check was run on; a change
   under the untagged root is only checked once it has been seen on both, or the
   item says why one is enough.
-
-## In progress
-
-- [ ] [P2] gh: the `sl0p` seat's `git` talks to GitHub as `a1auto1gg` (@claude)
-  - The grant is a collaborator role with a ruleset on the main branch, not a
-    fork, so the fork instructions are dropped. The hand-back rule is in
-    `AGENTS.md`, "Lanes".
-  - `tag-user-sl0p/ssh/config.d/github` pins the seat's key for github.com.
-    Its header has the one command that uses the operator's forwarded key.
-  - Tried 2026-12-25 from a Lane, with a throwaway key in an agent standing in
-    for the operator's: without the entry ssh offered that key first, with it
-    only the seat's, and with `-o IdentitiesOnly=no` the other one first again.
-    A push to `master` with the seat's key was refused, a new branch taken.
-  - **Observable check (`node`, `sl0p`, after `just rcm-sync`), left for the
-    human:** with the operator's key forwarded, `ssh -T git@github.com` answers
-    `a1auto1gg`, and `ssh -o IdentitiesOnly=no -T git@github.com` answers
-    `deas`.
 
 ## Backlog
 
