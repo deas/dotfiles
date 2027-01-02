@@ -226,11 +226,13 @@ misc
   lists pushes, force-pushes and merges to a GitHub organisation's main
   branches that the signed-in `gh` account did not make. For private repos on
   the Free plan, where GitHub protects no branch
-- Tickets of all repos: `ticket-view` (`local/bin/ticket-view`) opens one
-  [Backlog.md](https://github.com/MrLesk/Backlog.md) view of `~/dotfiles` and
-  every checkout in `~/projects` that has a `backlog.config.yml`. It takes a
-  free port at each start; `ticket-view --port 8420` asks for a fixed one, and
-  if that is taken the tool warns and uses another
+- Tickets of several repos: `ticket-view` (`local/bin/ticket-view`) opens one
+  [Backlog.md](https://github.com/MrLesk/Backlog.md) view of the repos listed
+  under `projects:` in `~/.config/ticket-view/backlog.config.yml`.
+  `~/.config/ticket-view` is a link to the folder you keep that file in; the
+  first run asks for the folder and makes the link. It takes a free port at
+  each start; `ticket-view --port 8420` asks for a fixed one, and if that is
+  taken the tool warns and uses another
 - Files named in Tickets: Backlog.md links those under `references`, but not
   those under `documentation` or in the text. `misc/backlog-file-links/` is a
   browser extension that links them too, on `127.0.0.1` only. Load it in
