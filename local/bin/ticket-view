@@ -1,0 +1,38 @@
+#!/bin/sh
+# Show the Tickets of every checkout that uses Backlog.md, in the browser, on
+# 127.0.0.1: ~/dotfiles and the directories in ~/projects that have a
+# backlog.config.yml.
+#
+#   ticket-view [<option of `backlog browser`>...]     e.g. --port 8420
+#
+# The port is a free one unless you pass --port.
+set -eu
+# This is a link into the checkout, and the check is not linked into $HOME.
+check=$(dirname "$(readlink -f "$0")")/../../tests/check-tickets
+view=${XDG_STATE_HOME:-$HOME/.local/state}/ticket-view
+mkdir -p "$view"
+
+repos=
+for config in "$HOME/dotfiles/backlog.config.yml" "$HOME"/projects/*/backlog.config.yml; do
+  [ -f "$config" ] || continue
+  repo=${config%/*}
+  # Moving a Ticket can run a command that is written in it: look first. A
+  # Ticket in the old place (exit 2) is only reported.
+  "$check" "$repo" || [ $? -eq 2 ] || exit 1
+  # Backlog.md takes relative paths only.
+  repos="$repos  - \"$(realpath --relative-to="$view" "$repo")\"
+"
+done
+[ -n "$repos" ] || { echo "ticket-view: no backlog.config.yml in ~/dotfiles or ~/projects/*" >&2; exit 1; }
+
+cat >"$view/backlog.config.yml" <<EOF
+# Written by ticket-view at each start.
+project_name: "tickets"
+projects:
+${repos}auto_open_browser: false
+remote_operations: true
+auto_commit: false
+filesystem_only: true
+EOF
+cd "$view"
+exec backlog browser --port 0 --no-open "$@"

@@ -226,6 +226,20 @@ misc
   lists pushes, force-pushes and merges to a GitHub organisation's main
   branches that the signed-in `gh` account did not make. For private repos on
   the Free plan, where GitHub protects no branch
+- Tickets of all repos: `ticket-view` (`local/bin/ticket-view`) opens one
+  [Backlog.md](https://github.com/MrLesk/Backlog.md) view of `~/dotfiles` and
+  every checkout in `~/projects` that has a `backlog.config.yml`. It takes a
+  free port at each start; `ticket-view --port 8420` asks for a fixed one, and
+  if that is taken the tool warns and uses another
+- Files named in Tickets: Backlog.md links those under `references`, but not
+  those under `documentation` or in the text. `misc/backlog-file-links/` is a
+  browser extension that links them too, on `127.0.0.1` only. Load it in
+  Chromium or Brave with
+  `--load-extension=~/dotfiles/misc/backlog-file-links` in
+  `~/.config/chromium-flags.conf` or `~/.config/brave-flags.conf`. Add it to an
+  existing `--load-extension` line after a comma, and restart the browser. It
+  has to be this path: the browser does not run it through rcm's links. It is
+  written against Backlog.md 2.1.1: check it when that version moves
 - [Powerline fonts](https://github.com/powerline/fonts)
 - [Setting up Windows Subsystem for Linux with zsh + oh-my-zsh + ConEmu](https://blog.joaograssi.com/windows-subsystem-for-linux-with-oh-my-zsh-conemu/)
 - [Powerline fonts in crostini](https://www.reddit.com/r/Crostini/comments/9blkjv/powerline_fonts_in_the_crostini_terminal/)
