@@ -105,7 +105,7 @@ aggregate.
 - Only a human sets a Ticket to `done` or an ADR to `accepted`.
 
 Tests: for scripts with a bats suite (`local/bin/lane`, `lane-claude-hook`,
-`foreign-pushes`) and for `tests/check-tickets` (`tests/*.bats`, run by `just
+`foreign-pushes`, `ticket-view`) and for `tests/check-tickets` (`tests/*.bats`, run by `just
 test`; there is no CI). Config has no tests, and
 the observable check above covers it. Why: an agent that weakens a test lowers
 the failure count, so the baseline check above cannot see it; only the

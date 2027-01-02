@@ -1,0 +1,58 @@
+#!/bin/sh
+# Show the Tickets of several repos that use Backlog.md, in the browser, on
+# 127.0.0.1.
+#
+#   ticket-view [<option of `backlog browser`>...]     e.g. --port 8420
+#
+# The repos are listed under `projects:` in ~/.config/ticket-view/backlog.config.yml,
+# one relative path per line. ~/.config/ticket-view is a link to the folder you
+# keep that file in; the first run asks for it. The port is a free one unless
+# you pass --port.
+set -eu
+# This is a link into the checkout, and the check is not linked into $HOME.
+check=$(dirname "$(readlink -f "$0")")/../../tests/check-tickets
+view=${XDG_CONFIG_HOME:-$HOME/.config}/ticket-view
+
+die() { echo "ticket-view: $*" >&2; exit 1; }
+
+# The listed paths. A list in another form is refused, not skipped: its repos
+# would be shown without the check below.
+repos_in() {
+  [ -f "$1/backlog.config.yml" ] || die "no backlog.config.yml in $1"
+  awk '
+    /^projects:[ \t]*(#.*)?$/ { inside = 1; next }
+    /^[ \t]*(#.*)?$/ { next }
+    /^[^ \t-]/ { inside = 0 }
+    !inside { next }
+    /^[ \t]*- "[^"\\]+"[ \t]*$/ { sub(/^[^"]*"/, ""); sub(/"[ \t]*$/, ""); print; n++; next }
+    { bad = 1 }
+    END { exit bad || !n }' "$1/backlog.config.yml" ||
+    die "$1/backlog.config.yml needs a \`projects:\` list with lines like   - \"../repo\""
+}
+
+if [ -L "$view" ] && [ ! -e "$view" ]; then
+  die "$view points to $(readlink "$view"), which does not exist"
+elif [ ! -e "$view" ]; then
+  echo "ticket-view: $view does not exist." >&2
+  [ -t 0 ] || die "link it: ln -s <folder with the backlog.config.yml that lists your repos> $view"
+  printf 'Folder with the backlog.config.yml that lists your repos: ' >&2
+  IFS= read -r folder || die "no folder given"
+  # The shell does not expand a ~ that is typed in here.
+  # shellcheck disable=SC2088
+  case $folder in "~" | "~/"*) folder=$HOME${folder#"~"} ;; esac
+  [ -d "$folder" ] || die "no such folder: $folder"
+  folder=$(CDPATH='' cd -- "$folder" && pwd)
+  repos_in "$folder" >/dev/null
+  mkdir -p "$(dirname "$view")"
+  ln -s "$folder" "$view"
+fi
+
+repos=$(repos_in "$view")
+# The paths are relative to the real folder, not to the link.
+cd -P "$view"
+# Moving a Ticket can run a command that is written in it: look first. A
+# Ticket in the old place (exit 2) is only reported.
+printf '%s\n' "$repos" | while IFS= read -r repo; do
+  [ ! -d "$repo" ] || "$check" "$repo" || [ $? -eq 2 ] || exit 1
+done
+exec backlog browser --port 0 --no-open "$@"
