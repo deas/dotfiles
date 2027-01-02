@@ -235,7 +235,8 @@ misc
   taken the tool warns and uses another
 - Files named in Tickets: Backlog.md links those under `references`, but not
   those under `documentation` or in the text. `misc/backlog-file-links/` is a
-  browser extension that links them too, on `127.0.0.1` only. Load it in
+  browser extension that links them too, on `127.0.0.1` and on private IPv4
+  addresses (the LAN), not by host name. Load it in
   Chromium or Brave with
   `--load-extension=~/dotfiles/misc/backlog-file-links` in
   `~/.config/chromium-flags.conf` or `~/.config/brave-flags.conf`. Add it to an

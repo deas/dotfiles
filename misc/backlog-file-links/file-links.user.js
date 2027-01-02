@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Backlog.md: link file paths in Tickets
 // @namespace    ticket-view
-// @version      1.0.0
+// @version      1.1.0
 // @description  Opens files named under Documentation and in Ticket text in Backlog.md's own file viewer.
-// @match        http://127.0.0.1/*
+// @match        http://*/*
 // @grant        none
 // @noframes
 // ==/UserScript==
@@ -15,8 +15,13 @@
 (() => {
   "use strict";
 
+  // This machine and the LAN only. A match pattern cannot name an address
+  // range, so the browser starts the script on every http page and it stops
+  // here. Addresses, not names: Backlog.md refuses data requests by host name.
+  if (!/^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d+)+$/.test(location.hostname)) return;
+
   // An open Ticket, as a page or as a panel. Nothing else has this attribute,
-  // so the script does nothing on other pages served from 127.0.0.1.
+  // so the script does nothing on other pages served from these addresses.
   const TICKET = "[data-task-layer]";
   const CANDIDATES = [
     // Rows of Documentation. Rows that can be edited have a button.
