@@ -149,6 +149,21 @@ wt-nu:
   fi
   wt -y config shell install nu </dev/null
 
+# Tab completion for `backlog` (config/mise/conf.d/backlog.toml) in bash. The
+# tool writes its script to ~/.local/share/bash-completion/completions, where
+# bash-completion finds it by command name, so no rc file sources it: ignore
+# the `~/.bashrc` advice it prints. The mise shims are put on PATH here because
+# a first provision runs in a shell that does not have them yet.
+
+# Write backlog's bash completion where backlog is installed
+backlog-completion:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  cd "$HOME"
+  PATH="${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$PATH"
+  command -v backlog >/dev/null || { echo "backlog-completion: no backlog, skipped"; exit 0; }
+  backlog completion install --shell bash </dev/null
+
 # Create a repomix output file
 [no-cd]
 repomix:
@@ -201,11 +216,14 @@ provision *args:
     "git+$repo#/ansible_collections/sovera1gn/us3rs/,{{s0u_ref}}" >/dev/null
   mise exec -- ansible-playbook -i localhost, sovera1gn.us3rs.home {{args}}
   # What s0u does not reach: Worktrunk's plugin for the other agents and its
-  # nushell wrapper. A failure there is reported, it does not fail the provision.
+  # nushell wrapper, and backlog's bash completion. A failure there is reported,
+  # it does not fail the provision.
   "{{just_executable()}}" --justfile "{{justfile()}}" wt-agents \
     || echo "provision: wt-agents failed (run \`just wt-agents\`)" >&2
   "{{just_executable()}}" --justfile "{{justfile()}}" wt-nu \
     || echo "provision: wt-nu failed (run \`just wt-nu\`)" >&2
+  "{{just_executable()}}" --justfile "{{justfile()}}" backlog-completion \
+    || echo "provision: backlog-completion failed (run \`just backlog-completion\`)" >&2
 
 # The upgrade sweep: what `provision` installs but never moves, because nothing
 # here pins it. The agent skills that track a branch (`asm update`), every
